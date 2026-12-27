@@ -1,15 +1,18 @@
 import { BOTTOMS, COLORS, CUSTOMERS, HAIR_COLORS, HAIR_STYLES, HATS, PLANTS, RECIPES, SKINS, TOPS } from './data.js';
+import { hasOpenPlants } from './rules.js';
 
 export const SAVE_KEY = 'rosmarino-v1';
 
 const SEAT_COUNT = 3;
 const RIPE_STAGE = 3;
+const ORDER_QUANTITIES = [1, 2];
+const MAX_ORDER_ID = 1e9;
 const PLANTS_COUNTED_IN_HARVESTS = ['pomodori', 'fragole'];
 const LOOK_CHOICES = {
   skin: SKINS, style: HAIR_STYLES, hair: HAIR_COLORS, top: TOPS, tc: COLORS,
   bot: BOTTOMS, bc: COLORS, hat: HATS, hc: COLORS, ap: COLORS,
 };
-const NUMBER_FIELDS = ['coins', 'served', 'done', 'seq', 'won', 'qty', 'oid', 't0', 'flash', 'snail', 'stains'];
+const NUMBER_FIELDS = ['coins', 'served', 'won', 'qty', 'oid', 't0', 'flash', 'snail', 'stains'];
 
 /** A new game, with the fields of every version of the save. */
 export function createState() {
@@ -46,6 +49,8 @@ export function createState() {
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isAmount = (value) => Number.isFinite(value) && value >= 0;
+const isCount = (value) => Number.isInteger(value) && value >= 0;
+const isOrderId = (value) => isCount(value) && value <= MAX_ORDER_ID;
 const isMark = (value) => isAmount(value) || typeof value === 'string' || typeof value === 'boolean';
 
 const readMap = (value, isValid) => (isObject(value)
@@ -66,7 +71,7 @@ function readPot(pot) {
 }
 
 const isKnownOrder = (order) => isObject(order)
-  && isAmount(order.id)
+  && isOrderId(order.id)
   && Object.hasOwn(CUSTOMERS, order.c)
   && isObject(order.items)
   && Object.keys(order.items).length > 0
@@ -74,8 +79,8 @@ const isKnownOrder = (order) => isObject(order)
 
 function readOrder(order) {
   const items = Object.fromEntries(Object.entries(order.items)
-    .map(([id, qty]) => [id, Number.isInteger(qty) && qty > 0 ? qty : 1]));
-  const done = Array.isArray(order.done) ? order.done.filter((id) => Object.hasOwn(items, id)) : [];
+    .map(([id, qty]) => [id, ORDER_QUANTITIES.includes(qty) ? qty : 1]));
+  const done = Array.isArray(order.done) ? [...new Set(order.done)].filter((id) => Object.hasOwn(items, id)) : [];
   return { ...order, t: isAmount(order.t) ? order.t : 1, items, done, tip: isAmount(order.tip) ? order.tip : 0 };
 }
 
@@ -95,8 +100,15 @@ function readOrders(value) {
   if (!Array.isArray(value)) return [];
   const waiting = value.filter(isKnownOrder).map(readOrder)
     .filter((order) => order.done.length < Object.keys(order.items).length);
-  return seatOrders(waiting);
+  const unique = waiting.filter((order, index) => waiting.findIndex((other) => other.id === order.id) === index);
+  return seatOrders(unique);
 }
+
+const totalPortions = (made) => Object.keys(RECIPES)
+  .reduce((total, id) => total + (isCount(made[id]) ? made[id] : 0), 0);
+
+const canBeServed = (state, order) => Object.keys(order.items)
+  .every((id) => order.done.includes(id) || hasOpenPlants(state, id));
 
 function parse(text) {
   try {
@@ -117,15 +129,17 @@ export function readState(text) {
   if (typeof state.name !== 'string') state.name = initial.name;
   if (!Object.hasOwn(RECIPES, state.rec)) state.rec = initial.rec;
   state.look = readLook(state.look, initial.look);
-  state.inv = readMap(state.inv, isAmount);
-  state.crop = readMap(state.crop, isAmount);
+  state.inv = readMap(state.inv, isCount);
+  state.crop = readMap(state.crop, isCount);
   state.made = readMap(state.made, isAmount);
   state.visits = readMap(state.visits, isAmount);
   state.tro = readMap(state.tro, isMark);
   state.got = readMap(state.got, isMark);
+  if (!isCount(stored.done)) state.done = totalPortions(state.made);
   state.pots = initial.pots.map((emptyPot, index) => (Array.isArray(state.pots) ? readPot(state.pots[index]) : emptyPot));
-  state.orders = readOrders(state.orders);
-  state.seq = Math.max(state.seq, ...state.orders.map((order) => order.id));
+  const orders = readOrders(state.orders);
+  state.orders = state.done ? orders : orders.filter((order) => canBeServed(state, order));
+  state.seq = Math.max(isOrderId(state.seq) ? state.seq : 0, ...state.orders.map((order) => order.id));
 
   if (!stored.v2) {
     for (const id of PLANTS_COUNTED_IN_HARVESTS) if (state.crop[id]) state.crop[id] *= PLANTS[id].yield;

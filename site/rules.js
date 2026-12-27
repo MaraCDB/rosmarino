@@ -26,6 +26,7 @@ const TROPHY_CONDITIONS = {
 const pickRandom = (list, env) => list[Math.floor(env.random() * list.length)];
 const stockOf = (stock, id) => stock[id] || 0;
 const isTool = (id) => ITEMS[id].shop === 'cas';
+const ownsTool = (state, id) => Boolean(state.inv[id]);
 
 /** Player level: 1, 2 or 3, from the number of portions cooked. */
 export function level(state) {
@@ -53,13 +54,16 @@ export function isPlantOpen(state, plantId) {
   return plant.level <= level(state) && (!plant.gift || Boolean(state.got[plant.gift]));
 }
 
-const hasOpenPlants = (state, recipeId) => Object.keys(RECIPES[recipeId].crop).every((plantId) => isPlantOpen(state, plantId));
+/** Whether every plant the recipe needs can be grown. */
+export function hasOpenPlants(state, recipeId) {
+  return Object.keys(RECIPES[recipeId].crop).every((plantId) => isPlantOpen(state, plantId));
+}
 
 /** Tools, ingredients and crops still missing to cook `qty` portions. */
 export function missingFor(state, recipeId, qty) {
   const { need, crop } = RECIPES[recipeId];
   const fromShops = need.map((id) => (isTool(id)
-    ? { id, kind: 'tool', have: stockOf(state.inv, id), need: 1, place: ITEMS[id].shop }
+    ? { id, kind: 'tool', have: ownsTool(state, id) ? 1 : 0, need: 1, place: ITEMS[id].shop }
     : { id, kind: 'item', have: stockOf(state.inv, id), need: qty, place: ITEMS[id].shop }));
   const fromGarden = Object.entries(crop).map(([id, perPortion]) => (
     { id, kind: 'crop', have: stockOf(state.crop, id), need: perPortion * qty, place: 'orto' }));
@@ -70,7 +74,7 @@ export function missingFor(state, recipeId, qty) {
 export function priceOf(state, recipeId, qty) {
   return RECIPES[recipeId].need.reduce((total, id) => {
     const { price, doses } = ITEMS[id];
-    if (isTool(id)) return total + (state.inv[id] ? 0 : price);
+    if (isTool(id)) return total + (ownsTool(state, id) ? 0 : price);
     return total + Math.ceil(Math.max(0, qty - stockOf(state.inv, id)) / doses) * price;
   }, 0);
 }
@@ -128,7 +132,9 @@ export function lendCoins(state) {
 
 /** Ids on sale in a shop: what the open recipes and the seated orders need. */
 export function shopStock(state, shopId, env) {
-  if (shopId === 'lib') return Object.keys(BOOKS).filter((id) => level(state) >= BOOKS[id].level);
+  if (shopId === 'lib') {
+    return Object.keys(BOOKS).filter((id) => level(state) >= BOOKS[id].level && !env.start.unlocked.includes(id));
+  }
   const recipeIds = [
     ...Object.keys(RECIPES).filter((id) => isRecipeOpen(state, id, env)),
     ...state.orders.flatMap((order) => Object.keys(order.items)),
@@ -150,7 +156,7 @@ export function buy(state, id, env) {
   if (Object.hasOwn(BOOKS, id)) return buyBook(state, id, env);
   if (!Object.hasOwn(ITEMS, id)) return false;
   const { price, doses } = ITEMS[id];
-  if ((isTool(id) && state.inv[id]) || state.coins < price) return false;
+  if ((isTool(id) && ownsTool(state, id)) || state.coins < price) return false;
   state.coins -= price;
   state.inv[id] = stockOf(state.inv, id) + doses;
   return true;

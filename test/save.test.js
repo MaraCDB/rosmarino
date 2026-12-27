@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SAVE_KEY, createState, createStore, readState } from '../site/save.js';
-import { fillOrders, START } from '../site/rules.js';
+import {
+  START, buy, fillOrders, lendCoins, missingFor, nextStep, priceOf, shopStock, startCooking, tapStep, tendPlant,
+} from '../site/rules.js';
 import { loadOldGame } from './old-game.js';
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -74,7 +76,7 @@ test('one broken field does not lose the rest', () => {
   const state = read({ v2: 1, coins: 'x', made: { verde: 3, limone: -1, crostata: 'due' }, name: 7, done: -4, served: 8, rec: 'sushi' });
   assert.equal(state.coins, 30);
   assert.deepEqual(state.made, { verde: 3 });
-  assert.deepEqual([state.name, state.done, state.served, state.rec], ['', 0, 8, 'spaghetti']);
+  assert.deepEqual([state.name, state.done, state.served, state.rec], ['', 3, 8, 'spaghetti']);
 });
 
 test('infinite numbers and wrong containers go back to the start', () => {
@@ -147,5 +149,99 @@ test('a blocked storage still plays', () => {
     const store = createStore(storage);
     assert.deepEqual(store.load(), createState());
     assert.equal(store.save(createState()), false);
+  }
+});
+
+const testEnv = { random: () => 0.4, now: () => 1000, month: () => 0, start: START };
+
+function obtain(state, { id, kind, need, place }) {
+  const stock = kind === 'crop' ? state.crop : state.inv;
+  for (let round = 0; (stock[id] || 0) < need; round++) {
+    assert.ok(round < 40, `cannot get ${id}`);
+    if (kind === 'crop') {
+      assert.ok(tendPlant(state, id), `${id} is locked`);
+    } else {
+      assert.ok(shopStock(state, place, testEnv).includes(id), `${id} not on sale`);
+      assert.equal(buy(state, id, testEnv), true, `cannot buy ${id}`);
+    }
+  }
+}
+
+function serveOneTable(state) {
+  const served = state.served;
+  fillOrders(state, testEnv);
+  const [table] = state.orders;
+  for (const [recipeId, qty] of Object.entries(table.items)) {
+    if (table.done.includes(recipeId)) continue;
+    lendCoins(state);
+    state.coins = Math.max(state.coins, priceOf(state, recipeId, qty));
+    for (const missing of missingFor(state, recipeId, qty)) obtain(state, missing);
+    assert.equal(startCooking(state, table.id, recipeId, testEnv), true);
+    let result = null;
+    while (!result?.finished) {
+      while (tapStep(state));
+      result = nextStep(state, testEnv);
+      assert.ok(result);
+    }
+  }
+  assert.equal(state.served, served + 1);
+}
+
+test('a broken done is rebuilt from the portions made', () => {
+  const orders = ['vellutata', 'frittata', 'crostata'].map((id, seat) => order({ id: seat + 1, seat, items: { [id]: 1 } }));
+  for (const done of ['x', -1, 2.5, null, undefined]) {
+    const state = read({ v2: 1, done, made: { spaghetti: 20, frittata: 20 }, orders });
+    assert.equal(state.done, 40, String(done));
+    assert.equal(state.orders.length, 3);
+    serveOneTable(state);
+  }
+  assert.equal(read({ v2: 1, done: 4, made: { spaghetti: 20 } }).done, 4);
+});
+
+test('before the first dish an order needing a locked plant is dropped', () => {
+  for (const items of [{ vellutata: 1 }, { crostata: 1 }, { spaghetti: 1, frittata: 1 }, { limone: 1 }]) {
+    const state = read({ v2: 1, done: 'x', coins: 0, seq: 1, orders: [order({ items })] });
+    assert.deepEqual(state.orders, [], Object.keys(items).join());
+    serveOneTable(state);
+  }
+  const kept = read({ v2: 1, orders: [order({ items: { vellutata: 1 } }), order({ id: 2 })] });
+  assert.deepEqual(kept.orders.map((entry) => entry.id), [2]);
+  serveOneTable(kept);
+});
+
+test('only the order quantities of the game are kept', () => {
+  for (const qty of [1000000, 3, 0, 1.5, '2']) {
+    const state = read({ v2: 1, orders: [order({ items: { spaghetti: qty } })] });
+    assert.deepEqual(state.orders[0].items, { spaghetti: 1 }, String(qty));
+    serveOneTable(state);
+  }
+  assert.deepEqual(read({ v2: 1, orders: [order({ items: { spaghetti: 2 } })] }).orders[0].items, { spaghetti: 2 });
+});
+
+test('a fractional tool or crop count is dropped and can be got again', () => {
+  const state = read({
+    v2: 1, coins: 0, inv: { padella: 0.5, pentola: 1, olio: -2 }, crop: { pomodori: 0.5, basilico: 3 }, orders: [order()],
+  });
+  assert.deepEqual([state.inv, state.crop], [{ pentola: 1 }, { basilico: 3 }]);
+  serveOneTable(state);
+  assert.equal(state.inv.padella, 1);
+});
+
+test('repeated dishes, repeated ids and huge serials are repaired', () => {
+  const partial = order({ items: { bruschetta: 1, spaghetti: 1 }, done: ['bruschetta', 'bruschetta'] });
+  assert.deepEqual(read({ v2: 1, done: 1, orders: [partial] }).orders[0].done, ['bruschetta']);
+
+  const twins = read({ v2: 1, done: 1, seq: 1e300, orders: [order({ id: 4 }), order({ id: 4 }), order({ id: 1e300 })] });
+  assert.deepEqual([twins.orders.map((entry) => entry.id), twins.seq], [[4], 4]);
+  fillOrders(twins, testEnv);
+  assert.deepEqual(twins.orders.map((entry) => entry.id), [4, 5, 6]);
+});
+
+test('every damaged number falls back to its value in a new game', () => {
+  const fields = ['coins', 'served', 'done', 'seq', 'won', 'qty', 'oid', 't0', 'flash', 'snail', 'stains'];
+  const initial = createState();
+  for (const value of ['x', -1, null, {}]) {
+    const state = read({ v2: 1, ...Object.fromEntries(fields.map((field) => [field, value])) });
+    for (const field of fields) assert.equal(state[field], initial[field], `${field}: ${JSON.stringify(value)}`);
   }
 });

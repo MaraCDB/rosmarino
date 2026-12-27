@@ -237,6 +237,42 @@ test('tending a plant takes three taps and the fourth harvests its yield', () =>
   assert.equal(tendPlant(state, 'menta'), null);
 });
 
+test('every plant grows in its own plot', () => {
+  const state = freshState({ done: 7, got: { limone: 1 } });
+  Object.keys(PLANTS).forEach((plantId, index) => {
+    tendPlant(state, plantId);
+    assert.deepEqual(state.pots.map((pot) => pot.s), state.pots.map((_, plot) => (plot <= index ? 1 : 0)), plantId);
+  });
+});
+
+test('any tool count means owned, the same everywhere', () => {
+  const state = freshState({ inv: { padella: 0.5 } });
+  assert.equal(missingFor(state, 'bruschetta', 1).some((entry) => entry.id === 'padella'), false);
+  assert.equal(priceOf(state, 'bruschetta', 1), priceOf(freshState({ inv: { padella: 1 } }), 'bruschetta', 1));
+  assert.equal(buy(state, 'padella', createEnv()), false);
+});
+
+test('the city sells no book for a recipe already unlocked', () => {
+  const env = createEnv({ start: { ...START, unlocked: ['pizza'] } });
+  const state = freshState({ coins: 100, done: 3 });
+  assert.deepEqual(shopStock(state, 'lib', env), []);
+  assert.equal(buy(state, 'pizza', env), false);
+  assert.deepEqual([state.coins, state.got], [100, {}]);
+});
+
+test('an unlocked recipe opens no other gift recipe', () => {
+  const env = createEnv({ start: { ...START, unlocked: ['pizza'] } });
+  assert.equal(isRecipeOpen(freshState(), 'limone', env), false);
+});
+
+test('the served table leaves, not the first one', () => {
+  const state = freshState({ done: 1, orders: [order({ spaghetti: 1 }), order({ bruschetta: 1 }, { id: 2, seat: 1 })] });
+  Object.assign(state, stocked('bruschetta', 1));
+  startCooking(state, 2, 'bruschetta', createEnv());
+  cookAll(state, createEnv());
+  assert.deepEqual(state.orders.map((entry) => entry.id), [1]);
+});
+
 test('missing ingredients say how many and where', () => {
   const state = freshState({ inv: { uova: 1, padella: 1, sale: 2 }, crop: { zucchine: 1 } });
   assert.deepEqual(missingFor(state, 'frittata', 2), [
@@ -382,6 +418,12 @@ test('a table with two dishes is served when both are ready', () => {
   const first = cookAll(state, env);
   assert.deepEqual([first.bill, first.levelUp, state.served, state.done], [null, true, 0, 4]);
   assert.deepEqual([state.orders[0].done, state.orders[0].tip, state.crop.pomodori], [['bruschetta'], 4, 3]);
+
+  Object.assign(state.inv, { olio: 1, sale: 1, aglio: 1 });
+  state.crop.pomodori = 4;
+  startCooking(state, 1, 'spaghetti', env);
+  const second = cookAll(state, env);
+  assert.deepEqual([second.bill.pay, second.bill.tip, state.served, state.orders], [32, 4, 1, []]);
 });
 
 test('nextStep twice serves once', () => {
@@ -454,6 +496,8 @@ test('trophies are awarded once, the same eight as before', () => {
   assert.deepEqual(awardTrophies(state), TROPHIES.map((trophy) => trophy.id));
   assert.deepEqual(awardTrophies(state), []);
   assert.equal(Object.keys(state.tro).length, 8);
+
+  assert.deepEqual(awardTrophies(freshState({ served: 99, done: 99 })), ['c1', 'c10', 'p1', 'p10']);
 
   const early = freshState({ served: 9, done: 10 });
   assert.deepEqual(awardTrophies(early), ['c1', 'p1', 'p10']);

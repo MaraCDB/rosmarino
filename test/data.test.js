@@ -58,6 +58,7 @@ test('levels, stars, pages, trophies, customers and colours match the old game',
   assert.deepEqual(data.LEVELS.map(({ name, from }) => [name, from]), local(old.LV));
   assert.deepEqual(data.STARS, local(old.STARS));
   assert.deepEqual(data.PAGES.map(({ title, text }) => [title, text]), local(old.PAGES));
+  assert.deepEqual(data.PAGES.map(({ from }) => from), [1, 3, 7]);
   assert.deepEqual(
     data.TROPHIES.map(({ id, name, goal }) => [id, name, goal]),
     Array.from(old.TRO, ([id, , name, goal]) => [id, name, goal]),
