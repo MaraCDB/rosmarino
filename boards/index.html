@@ -79,13 +79,13 @@ const others = [
   { customer: 'bruna', orderId: 'ordine-5', items: [['bruschetta', 2]], done: ['bruschetta'], ready: false, served: true },
 ];
 const plots = [
-  { id: 'basilico', stage: 3, open: true, label: 'Raccogli · 2 in dispensa' },
-  { id: 'pomodori', stage: 2, open: true, label: 'Annaffia · 4 in dispensa' },
-  { id: 'zucchine', stage: 1, open: true, label: 'Annaffia · 0 in dispensa' },
+  { id: 'basilico', stage: 3, open: true, label: 'Raccogli', count: 2 },
+  { id: 'pomodori', stage: 2, open: true, label: 'Annaffia', count: 4 },
+  { id: 'zucchine', stage: 1, open: true, label: 'Annaffia', count: 0 },
   { id: 'fragole', stage: 0, open: false, label: 'Livello 3' },
   { id: 'limoni', stage: 0, open: false, label: 'Semi in regalo' },
 ];
-const ripe = plots.map(({ id }, index) => ({ id, stage: index === 0 ? 0 : 3, open: true, label: index === 0 ? 'Semina · 1 in dispensa' : 'Raccogli · 3 in dispensa' }));
+const ripe = plots.map(({ id }, index) => ({ id, stage: index === 0 ? 0 : 3, open: true, label: index === 0 ? 'Semina' : 'Raccogli', count: index === 0 ? 1 : 3 }));
 const shelvesOf = (shop) => (shop === 'lib'
   ? Object.entries(BOOKS).map(([id, { price }]) => ({ id, price, taken: false }))
   : Object.keys(ITEMS).filter((id) => ITEMS[id].shop === shop).map((id, index) => ({ id, price: ITEMS[id].price, taken: index === 1 })));

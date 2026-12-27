@@ -154,7 +154,7 @@ const TOP_DRAWINGS = [
     + torso(color) + path('M-30 34Q-22 52 0 52T30 34Q20 44 0 44T-30 34Z', lighter(color, 0.25), line(4)) + stroke('M-7 51V62M7 51V62', 3.5, '#fff'),
 ];
 const dungareeStraps = (color) => rope('M-23 88L-23 38M23 88L23 38', 7, color, 3.5) + oval(-23, 58, 3.5, 3.5, '#ffc629', line(2.5)) + oval(23, 58, 3.5, 3.5, '#ffc629', line(2.5));
-const splash = (x, y, size) => flatPath(`M${x - size * 1.5} ${y}q0${-size} ${size}${-size * 0.9}q${size * 0.4}${-size * 0.9} ${size * 1.1}${-size * 0.1}q${size * 1.1}${-size * 0.4} ${size * 0.9} ${size * 0.8}q${size * 0.1} ${size * 1.2}${-size * 1.2} ${size}q${-size * 0.9} ${size * 0.7}${-size * 1.2}${-size * 0.1}q${-size * 0.7}${size * 0.1}${-size * 0.6}${-size * 0.7}Z`, '#b3200f') + flat(x + size * 1.5, y - size * 1.1, size * 0.3, size * 0.3, '#b3200f') + flat(x - size * 0.4, y - size * 0.3, size * 0.45, size * 0.28, '#ff8a75');
+const splash = (x, y, size) => flatPath(`M${x - size * 1.5} ${y}q0${-size} ${size}${-size * 0.9}q${size * 0.4}${-size * 0.9} ${size * 1.1}${-size * 0.1}q${size * 1.1}${-size * 0.4} ${size * 0.9} ${size * 0.8}q${size * 0.1} ${size * 1.2}${-size * 1.2} ${size}q${-size * 0.9} ${size * 0.7}${-size * 1.2}${-size * 0.1}q${-size * 0.7} ${size * 0.1}${-size * 0.6}${-size * 0.7}Z`, '#b3200f') + flat(x + size * 1.5, y - size * 1.1, size * 0.3, size * 0.3, '#b3200f') + flat(x - size * 0.4, y - size * 0.3, size * 0.45, size * 0.28, '#ff8a75');
 const APRON = 'M-15 53H15Q17 68 26 72L29 106Q0 113-29 106L-26 72Q-17 68-15 53Z';
 const apron = (color, stains) => stroke('M-14 54L-12 38M14 54L12 38', 4)
   + path(APRON, darker(color)) + clipped(`<path d="${APRON}"/>`, flatPath('M-34 50H9Q10 70 18 74L20 112H-34Z', color))

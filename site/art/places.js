@@ -13,8 +13,7 @@ const scene = (landscape, content) => picture(landscape ? '0 0 600 354' : '0 0 3
 const range = (count) => Array.from({ length: count }, (_, index) => index);
 const wide = (y, height, fill) => `<rect x="${LEFT}" y="${y}" width="${WIDE}" height="${height}" fill="${fill}"/>`;
 
-const wrap = (label, longest) => (label.includes(' · ') ? label.split(' · ') : wrapWords(label, longest));
-const wrapWords = (label, longest) => label.split(' ').reduce((rows, word) => {
+const wrap = (label, longest) => label.split(' ').reduce((rows, word) => {
   const last = rows[rows.length - 1];
   return last && `${last} ${word}`.length <= longest ? [...rows.slice(0, -1), `${last} ${word}`] : [...rows, word];
 }, []);
@@ -105,7 +104,7 @@ const orderLabel = ({ customer, items, done = [], ready, served }) => {
 const seat = (order, { x, y, scale, side }) => {
   if (!order) return at(x, y, chair + table() + emptyPlate, scale);
   const bubbleAt = { above: [0, -101], right: [96, -14], left: [-96, -14] }[side];
-  const hit = { above: [-86, -126, 172, 258], right: [-62, -64, 200, 196], left: [-138, -64, 200, 196] }[side];
+  const hit = { above: [-78, -126, 156, 258], right: [-62, -64, 189, 196], left: [-127, -64, 189, 196] }[side];
   const person = at(0, 0, `<g class="breathe">${customerFigure(order.customer, order.served ? 'happy' : 'calm')}</g>`);
   return at(x, y, touchable({ action: 'customer', value: order.orderId, label: orderLabel(order), hit },
     chair + person + table() + (order.served ? servedPlates(order.items) : emptyPlate) + (order.served ? '' : at(...bubbleAt, orderBubble(order, side)))), scale);
@@ -130,9 +129,9 @@ export const diningRoom = ({ landscape = false, seats, playerLook, stains = 0 })
   const [reginaX, reginaY, reginaScale] = reginaSpot;
   const [playerX, playerY, playerScale] = playerSpot;
   return scene(landscape, (landscape ? room({ center: 300, floor: 262, bottom: 380, ...walls }) : room({ center: 195, floor: 334, bottom: 660, ...walls })) + decor
-    + touchable({ action: 'regina', value: 'regina', label: 'Nonna Regina', hit: [reginaX - 40, reginaY - 66, landscape ? 72 : 82, 124] }, at(reginaX, reginaY, `<g class="breathe">${reginaFigure('calm')}</g>`, reginaScale))
+    + touchable({ action: 'regina', value: 'regina', label: 'Nonna Regina', hit: [reginaX - 40, reginaY - 66, landscape ? 72 : 76, 124] }, at(reginaX, reginaY, `<g class="breathe">${reginaFigure('calm')}</g>`, reginaScale))
     + (landscape ? counter(398, 268, 230, 66) + at(488, 270, bell, 0.62) : counter(212, 270, 184, 82) + at(300, 273, bell, 0.62))
-    + touchable({ action: 'player', value: 'player', label: 'Il tuo personaggio: apri il guardaroba', hit: [playerX - 43, playerY - 62, 86, 180] }, flat(playerX, playerY + 139 * playerScale, 40 * playerScale, 7, INK, 0.2) + at(playerX, playerY, playerFigure(playerLook, { stains }), playerScale))
+    + touchable({ action: 'wardrobe', value: 'player', label: 'Il tuo personaggio: apri il guardaroba', hit: [playerX - 43, playerY - 62, 86, 180] }, flat(playerX, playerY + 139 * playerScale, 40 * playerScale, 7, INK, 0.2) + at(playerX, playerY, playerFigure(playerLook, { stains }), playerScale))
     + seats.map((order, index) => seat(order, spots[index])).join(''));
 };
 
@@ -149,22 +148,23 @@ const tuft = (x, y, color = '#3aa655') => stroke(`M${x - 6} ${y}q0-6-4-9M${x} ${
 const flower = (x, y, color) => stroke(`M${x} ${y}v-9`, 2.6, '#2f9a45') + blob([[x - 4, y - 12, 3.4], [x + 4, y - 12, 3.4], [x, y - 16, 3.4], [x, y - 8.5, 3.4]], color, 2) + flat(x, y - 12, 2.2, 2.2, '#fff3b8');
 
 const cropCount = (id, amount, y, size) => icon(id, -15, y, 0.62) + text(14, y + size * 0.36, `×${amount}`, size);
-const plot = ({ id, stage, open, label: caption }, { x, y, width, scale, size, depth, reach = 100 * scale, short = false }) => {
+const plot = ({ id, stage, open, label: caption, count }, { x, y, width, scale, size, depth, reach = 100 * scale, short = false }) => {
   const half = width / 2;
-  const rows = wrap(caption, Math.floor((width - 14) / (size * 0.6))).slice(0, 2);
-  const [verb, amount] = short ? caption.match(/^(.+) · (\d+) /)?.slice(1) ?? [] : [];
+  const counted = count !== undefined;
+  const inPantry = `${count} in dispensa`;
+  const rows = counted ? [caption, inPantry] : wrap(caption, Math.floor((width - 14) / (size * 0.6))).slice(0, 2);
   const planter = path(`M${-half + 7} 2Q${-half + 10}-14 0-14T${half - 7} 2V12H${-half + 7}Z`, open ? '#8a4f2c' : '#b08d78', line(4))
     + stroke(`M${-half * 0.6}-4q5-4 10 0M${half * 0.4}-5q5-4 10 0`, 3, open ? '#6d3b1f' : '#94715d')
     + (open ? at(0, -5, `<g class="sway">${plantFigure(id, stage)}</g>`, scale) : '')
     + box(-half, 4, width, depth, 7, open ? WOOD : '#c4a28a', line(4.5)) + stroke(`M${-half + 8} 11H${half - 8}`, 3, open ? '#f3bd8a' : '#dcc3b1') + flat(-half + 7, depth - 4, 2, 2, INK) + flat(half - 7, depth - 4, 2, 2, INK);
   const tag = box(-half + 9, 15, width - 18, depth - 16, 8, stage === 3 ? '#ffc629' : '#fff', line(3)) 
-    + (amount ? label(0, 26, [verb], size) + cropCount(id, amount, 46, size) : label(0, depth / 2 + 7, rows, rows.length > 1 ? size * 0.92 : size * 1.1));
+    + (short && counted ? label(0, 26, [caption], size) + cropCount(id, count, 46, size) : label(0, depth / 2 + 7, rows, rows.length > 1 ? size * 0.92 : size * 1.1));
   const sign = rope('M0 6V-38', 7, '#a55f30', 3) + at(0, short ? -52 : -46, box(-half + (short ? 4 : 11), -23, width - (short ? 8 : 22), depth - 1, 7, '#f0ad68', line(4.5)) + stroke(`M${-half + 20}-14H${half - 32}`, 3, '#ffd9a0') + label(0, depth / 2 - 23.5, wrap(caption, 11).slice(0, 2), short ? size : size * 1.12), 1, -3)
     + icon(id, 0, depth / 2 + 6.5, 0.62);
-  return at(x, y, touchable({ action: 'plant', value: id, label: `${PLANTS[id].name}: ${caption}`, hit: [-half, -reach, width, reach + depth + 5] }, flat(0, depth + 6, half, 7, INK, 0.18) + planter + (open ? tag : sign)));
+  return at(x, y, touchable({ action: 'plant', value: id, label: `${PLANTS[id].name}: ${caption}${counted ? ` · ${inPantry}` : ''}`, hit: [-half, -reach, width, reach + depth + 5] }, flat(0, depth + 6, half, 7, INK, 0.18) + planter + (open ? tag : sign)));
 };
 
-/** The vegetable garden. plots: [{ id, stage, open, label }], five of them. */
+/** The vegetable garden. plots: [{ id, stage, open, label, count }], five of them. label is the action, or why the plot is closed; count is how many are in the pantry, left out when closed. */
 export const gardenPlace = ({ landscape = false, plots }) => {
   const hills = landscape ? 196 : 186;
   const ground = landscape ? 216 : 206;
@@ -194,12 +194,15 @@ const cabinet = ({ x, y, width, rows, height, color }) => box(x, y - 8, width, r
     return flatPath(`M${x + 11} ${top - 10}H${x + width - 11}V${top}H${x + 11}Z`, INK, 0.1) + box(x + 3, top, width - 6, SHELF, 4, color, line(4)) + stroke(`M${x + 14} ${top + 4}H${x + width * 0.5}`, 2.4, lighter(color, 0.6));
   }).join('');
 
+const largePriceTag = (x, y, { price, taken }) => at(x, y, taken
+  ? box(-30, -13, 60, 26, 8, '#2fa04b', line(3)) + text(0, 6.4, 'Preso', 17.8, '#fff') + check(24, -18)
+  : box(-28, -13, 56, 26, 8, '#fff', line(3)) + oval(-13, 0, 7.5, 7.5, '#ffc629', line(2.4)) + flat(-13, 0, 3, 3, '#e29b12') + text(10, 6.4, price, 17.8));
 const priceTag = (x, y, { price, taken }) => at(x, y, taken
   ? box(-32, -12, 64, 24, 8, '#2fa04b', line(3)) + stroke('M-24 0l4 4 7-8', 3.6, '#fff') + text(8, 4.6, 'Preso', 13, '#fff')
   : box(-24, -12, 48, 24, 8, '#fff', line(3)) + oval(-10, 0, 7, 7, '#ffc629', line(2.4)) + flat(-10, 0, 3, 3, '#e29b12') + text(10, 5.4, price, 15));
 
-const product = (entry, { x, y, width, height, scale }) => touchable({ action: 'product', value: entry.id, label: `${nameOf(entry.id)}, ${entry.taken ? 'preso' : `${entry.price} ${entry.price === 1 ? 'moneta' : 'monete'}`}`, hit: [x - width / 2, y - height + 2, width, height] },
-  flat(x, y - SHELF - 1, 20 * scale, 4, INK, 0.2) + `<g${entry.taken ? ' opacity="0.45"' : ''}>${icon(entry.id, x, y - SHELF - 19 * scale, scale)}</g>` + priceTag(x, y - 2, entry));
+const product = (entry, { x, y, width, height, scale, tag }) => touchable({ action: 'pick', value: entry.id, label: `${nameOf(entry.id)}, ${entry.taken ? 'preso' : `${entry.price} ${entry.price === 1 ? 'moneta' : 'monete'}`}`, hit: [x - width / 2, y - height + 2, width, height] },
+  flat(x, y - SHELF - 1, 20 * scale, 4, INK, 0.2) + `<g${entry.taken ? ' opacity="0.45"' : ''}>${icon(entry.id, x, y - SHELF - 19 * scale, scale)}</g>` + tag(x, y - 2, entry));
 
 const jar = (x, y, color, tall = 34) => box(x - 13, y - tall, 26, tall, 6, '#eef6fb', line(3)) + box(x - 10, y - tall * 0.66, 20, tall * 0.66 - 3, 3, color, '') + box(x - 14, y - tall - 6, 28, 9, 3, '#e2a06a', line(3));
 const plates = (x, y) => range(5).map((index) => box(x - 24, y - 6 - index * 6, 48, 6, 3, index % 2 ? '#a9cdfb' : '#fff', line(2.6))).join('');
@@ -242,7 +245,7 @@ export const shopPlace = ({ landscape = false, shop, shelves }) => {
   const look = SHOP_LOOKS[shop];
   const grid = landscape ? { x: 227, y: 122, width: 371, columns: 5, rows: 2, height: 106, scale: 1.5 } : { x: 10, y: 196, width: 370, columns: 3, rows: 3, height: 104, scale: 1.7 };
   const cell = (grid.width - 18) / grid.columns;
-  const spot = (index, count, row) => ({ x: grid.x + grid.width / 2 + (index - (count - 1) / 2) * cell, y: grid.y + (row + 1) * grid.height, width: cell, height: grid.height, scale: grid.scale });
+  const spot = (index, count, row) => ({ x: grid.x + grid.width / 2 + (index - (count - 1) / 2) * cell, y: grid.y + (row + 1) * grid.height, width: cell, height: grid.height, scale: grid.scale, tag: landscape ? largePriceTag : priceTag });
   const goods = arrange(shelves, grid.columns, grid.rows).map((entries, row) => {
     const empty = range(entries.length ? 0 : grid.columns).map((index) => {
       const { x, y } = spot(index, grid.columns, row);
@@ -261,16 +264,16 @@ export const shopPlace = ({ landscape = false, shop, shelves }) => {
     + cabinet({ ...grid, color: look.wood }) + goods + signs + furniture);
 };
 
-const countTag = (x, y, count) => at(x, y, box(-19, -10, 38, 20, 8, count ? '#fff' : '#e3dfe9', line(2.8)) + text(0, 5, `×${count}`, 13.5, count ? INK : '#5f5a7c'));
-const stock = ({ id, count }, { x, y, width, height, scale, kind }) => {
+const countTag = (x, y, count, large) => at(x, y, box(large ? -23 : -19, large ? -12 : -10, large ? 46 : 38, large ? 24 : 20, 8, count ? '#fff' : '#e3dfe9', line(2.8)) + text(0, large ? 6.4 : 5, `×${count}`, large ? 17.8 : 13.5, count ? INK : '#5f5a7c'));
+const stock = ({ id, count }, { x, y, width, height, scale, kind, large }) => {
   const picked = `<g${count ? '' : ' opacity="0.35"'}>`;
   const drawings = {
-    tool: () => stroke(`M${x} ${y - height + 5}v15`, 4) + picked + icon(id, x, y - height / 2 - 3, scale) + '</g>' + countTag(x, y - 13, count),
-    jar: () => flat(x, y - SHELF - 1, 17 * scale, 3.5, INK, 0.2) + picked + icon(id, x, y - SHELF - 19 * scale, scale) + '</g>' + countTag(x, y - 3, count),
+    tool: () => stroke(`M${x} ${y - height + 5}v15`, 4) + picked + icon(id, x, y - height / 2 - 3, scale) + '</g>' + countTag(x, y - (large ? 11 : 13), count, large),
+    jar: () => flat(x, y - SHELF - 1, 17 * scale, 3.5, INK, 0.2) + picked + icon(id, x, y - SHELF - 19 * scale, scale) + '</g>' + countTag(x, y - (large ? 1 : 3), count, large),
     crate: () => picked + icon(id, x - width * 0.2, y - 33 - 13 * scale, scale * 0.8) + icon(id, x + width * 0.2, y - 33 - 13 * scale, scale * 0.8) + icon(id, x, y - 35 - 15 * scale, scale) + '</g>'
-      + box(x - width / 2 + 4, y - 36, width - 8, 34, 4, WOOD, line(4)) + stroke(`M${x - width / 2 + 6} ${y - 19}H${x + width / 2 - 6}`, 2.6, '#8a4f2c') + countTag(x, y - 19, count),
+      + box(x - width / 2 + 4, y - 36, width - 8, 34, 4, WOOD, line(4)) + stroke(`M${x - width / 2 + 6} ${y - 19}H${x + width / 2 - 6}`, 2.6, '#8a4f2c') + countTag(x, y - 19, count, large),
   };
-  return touchable({ action: 'item', value: id, label: `${nameOf(id)}: ${count}`, hit: [x - width / 2, y - height, width, height] }, drawings[kind]());
+  return touchable({ action: 'look', value: id, label: `${nameOf(id)}: ${count}`, hit: [x - width / 2, y - height, width, height] }, drawings[kind]());
 };
 const pegs = (x, y, width, height) => box(x, y, width, height, 10, '#ffc98f', line(5)) + range(Math.floor(height / 20)).flatMap((row) => range(Math.floor(width / 20)).map((column) => flat(x + 12 + column * 20, y + 12 + row * 20, 1.8, 1.8, '#b9723c'))).join('');
 
@@ -279,10 +282,10 @@ export const pantryPlace = ({ landscape = false, shelves }) => {
   const tools = shelves.filter(({ id }) => TOOLS.includes(id));
   const crops = shelves.filter(({ id }) => id in PLANTS);
   const goods = shelves.filter(({ id }) => !TOOLS.includes(id) && !(id in PLANTS));
-  const grid = landscape ? { x: 172, y: 116, width: 424, columns: 6, rows: 2, height: 76, scale: 1.05 } : { x: 8, y: 228, width: 374, columns: 4, rows: 3, height: 88, scale: 1.45 };
+  const grid = landscape ? { x: 169, y: 116, width: 429, columns: 6, rows: 2, height: 76, scale: 1.05 } : { x: 8, y: 228, width: 374, columns: 4, rows: 3, height: 88, scale: 1.45 };
   const cell = (grid.width - 4) / grid.columns;
   const toolSpot = (index) => (landscape
-    ? { x: 46 + (index % 2) * 78, y: 194 + Math.floor(index / 2) * 75, width: 78, height: 75, scale: 1.05 }
+    ? { x: 44 + (index % 2) * 78, y: 192 + Math.floor(index / 2) * 75, width: 78, height: 75, scale: 1.05 }
     : { x: 43 + index * 76, y: 206, width: 74, height: 88, scale: 1.2 });
   const cropSpot = (index) => (landscape
     ? { x: 215 + index * 84.5, y: 350, width: 83, height: 74, scale: 0.95 }
@@ -291,12 +294,12 @@ export const pantryPlace = ({ landscape = false, shelves }) => {
   const spare = jarSpot(goods.length);
   return scene(landscape, room({ center: 300, floor: landscape ? 306 : 540, bottom: landscape ? 400 : 700, wall: '#ffe6b5', panel: '#f3b184', tiles: ['#fff1d8', '#e9b78d'], panelHeight: 70 })
     + garland(landscape ? -60 : -6)
-    + (landscape ? cityWindow(292, 0, 150, 78) + herbPot(204, 100, 1) + herbPot(548, 100, 0.7, 'fragole') + stroke('M176 101H596', 9) + stroke('M176 101H596', 3.5, '#f0ad68') : cityWindow(128, 30, 134, 66))
-    + (landscape ? pegs(6, 114, 158, 232) : pegs(4, 112, 382, 98))
+    + (landscape ? cityWindow(292, 0, 150, 78) + herbPot(204, 100, 1) + herbPot(548, 100, 0.7, 'fragole') + stroke('M176 101H596', 9) + stroke('M176 101H596', 3.5, '#f0ad68') : '')
+    + (landscape ? pegs(4, 114, 158, 236) : pegs(4, 112, 382, 98))
     + cabinet({ ...grid, color: WOOD })
-    + (landscape ? herbPot(124, 332, 0.95) : '')
+    + (landscape ? herbPot(122, 332, 0.95) : '')
     + (goods.length < grid.columns * grid.rows ? herbPot(spare.x, spare.y - SHELF, landscape ? 0.8 : 1) : '')
-    + tools.map((entry, index) => stock(entry, { ...toolSpot(index), kind: 'tool' })).join('')
-    + goods.map((entry, index) => stock(entry, { ...jarSpot(index), kind: 'jar' })).join('')
-    + crops.map((entry, index) => flat(cropSpot(index).x, cropSpot(index).y, 36, 5, INK, 0.2) + stock(entry, { ...cropSpot(index), kind: 'crate' })).join(''));
+    + tools.map((entry, index) => stock(entry, { ...toolSpot(index), kind: 'tool', large: landscape })).join('')
+    + goods.map((entry, index) => stock(entry, { ...jarSpot(index), kind: 'jar', large: landscape })).join('')
+    + crops.map((entry, index) => flat(cropSpot(index).x, cropSpot(index).y, 36, 5, INK, 0.2) + stock(entry, { ...cropSpot(index), kind: 'crate', large: landscape })).join(''));
 };

@@ -21,15 +21,13 @@ const SEATS = [
   null,
   { customer: 'kiwi', orderId: 'three', items: [['frittata', 2]], done: ['frittata'], ready: false, served: true },
 ];
-const PLOTS = Object.keys(PLANTS).map((id, index) => ({ id, stage: index % 4, open: index < 3, label: index < 3 ? 'Annaffia · 2 in dispensa' : 'Livello 3' }));
+const PLOTS = Object.keys(PLANTS).map((id, index) => ({ id, stage: index % 4, open: index < 3, ...(index < 3 ? { label: 'Annaffia', count: 2 } : { label: 'Livello 3' }) }));
+const stockOf = (shop) => (shop === 'lib' ? Object.keys(BOOKS) : Object.keys(ITEMS).filter((id) => ITEMS[id].shop === shop));
+const shelvesOf = (shop) => stockOf(shop).map((id, index) => ({ id, price: (ITEMS[id] ?? BOOKS[id]).price, taken: shop !== 'lib' && index === 0 }));
 const places = [false, true].flatMap((landscape) => [
   diningRoom({ landscape, seats: SEATS, playerLook: LOOK, stains: 2 }),
   gardenPlace({ landscape, plots: PLOTS }),
-  ...Object.keys(SHOPS).map((shop) => shopPlace({
-    landscape,
-    shop,
-    shelves: shop === 'lib' ? [{ id: 'pizza', price: 30, taken: false }] : Object.keys(ITEMS).filter((id) => ITEMS[id].shop === shop).map((id, index) => ({ id, price: ITEMS[id].price, taken: index === 0 })),
-  })),
+  ...Object.keys(SHOPS).map((shop) => shopPlace({ landscape, shop, shelves: shelvesOf(shop) })),
   pantryPlace({ landscape, shelves: IDS.map((id, count) => ({ id, count })) }),
 ]);
 const everyDrawing = [
@@ -72,18 +70,30 @@ test('touchable objects have a label', () => {
   });
 });
 
+const values = (drawing, action) => buttonsOf(drawing).filter((button) => button.includes(`data-action="${action}"`)).map((button) => button.match(/data-value="([^"]+)"/)[1]);
+
+test('places emit only the actions the game handles', () => {
+  const actions = new Set(places.flatMap(buttonsOf).map((button) => button.match(/data-action="([a-z]+)"/)[1]));
+  assert.deepEqual([...actions].sort(), ['customer', 'look', 'pick', 'plant', 'regina', 'shop', 'wardrobe']);
+});
+
+test('every shop shows its whole stock in both shapes', () => {
+  [false, true].forEach((landscape) => Object.keys(SHOPS).forEach((shop) => {
+    assert.deepEqual(values(shopPlace({ landscape, shop, shelves: shelvesOf(shop) }), 'pick'), stockOf(shop));
+  }));
+});
+
 test('every place offers its objects in both shapes', () => {
-  const values = (drawing, action) => buttonsOf(drawing).filter((button) => button.includes(`data-action="${action}"`)).map((button) => button.match(/data-value="([^"]+)"/)[1]);
   const half = places.length / 2;
   [places.slice(0, half), places.slice(half)].forEach(([dining, garden, ...rest]) => {
     assert.deepEqual(values(dining, 'customer'), ['one', 'three']);
     assert.equal(values(dining, 'regina').length, 1);
-    assert.equal(values(dining, 'player').length, 1);
+    assert.equal(values(dining, 'wardrobe').length, 1);
     assert.deepEqual(values(garden, 'plant'), Object.keys(PLANTS));
     const pantry = rest.pop();
-    assert.deepEqual(values(pantry, 'item').sort(), [...IDS].sort());
+    assert.deepEqual(values(pantry, 'look').sort(), [...IDS].sort());
     rest.forEach((shop) => assert.deepEqual(values(shop, 'shop'), Object.keys(SHOPS)));
-    assert.deepEqual(rest.flatMap((shop) => values(shop, 'product')).sort(), [...Object.keys(ITEMS), ...Object.keys(BOOKS)].sort());
+    assert.deepEqual(rest.flatMap((shop) => values(shop, 'pick')).sort(), [...Object.keys(ITEMS), ...Object.keys(BOOKS)].sort());
   });
 });
 
@@ -97,12 +107,12 @@ const [landscapeDining, landscapeGarden] = places.slice(places.length / 2);
 const numbers = (match) => match.slice(1).map(Number);
 const plantAreas = (garden) => [...garden.matchAll(/translate\(([\d.]+) ([\d.]+)\)"><g role="button"[^>]*data-action="plant"[^>]*><rect data-hit="" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)]
   .map(numbers).map(([x, y, left, top, width, height]) => ({ left: x + left, top: y + top, right: x + left + width, bottom: y + top + height, soil: y }));
-const overlap = (one, other) => one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
+const overlap = (one, other, slack = 0) => one.left + slack < other.right && other.left + slack < one.right && one.top + slack < other.bottom && other.top + slack < one.bottom;
 
 test('the whole player fits inside the dining room', () => {
   const [halfWidth] = numbers(player(LOOK).match(/viewBox="-(\d+)/));
   [[portraitDining, 390], [landscapeDining, 600]].forEach(([dining, sceneWidth]) => {
-    const [x, scale] = numbers(dining.match(/data-action="player"[\s\S]*?<g transform="translate\(([\d.]+) [\d.]+\) scale\(([\d.]+)\)"/));
+    const [x, scale] = numbers(dining.match(/data-action="wardrobe"[\s\S]*?<g transform="translate\(([\d.]+) [\d.]+\) scale\(([\d.]+)\)"/));
     assert.ok(x + halfWidth * scale <= sceneWidth, `player ends at ${x + halfWidth * scale} of ${sceneWidth}`);
   });
 });
@@ -131,13 +141,49 @@ test('the corner tags of a wide phone leave the sun and the windows free', () =>
   [sun, ...windows].forEach((shape) => tags.forEach((tag) => assert.ok(!overlap(shape, tag))));
 });
 
-test('garden and shop signs stay readable on the smallest console', () => {
-  const smallestScale = 374 / 600;
-  const garden = gardenPlace({ landscape: true, plots: PLOTS });
-  const shop = shopPlace({ landscape: true, shop: 'for', shelves: [] });
-  const sizes = [garden, shop].flatMap((drawing) => [...drawing.matchAll(/font-size="([\d.]+)"/g)].map(numbers).flat());
-  assert.ok(sizes.length > 0);
-  sizes.forEach((size) => assert.ok(size * smallestScale >= 11, `${size} units`));
+const PORTRAIT_PHONE = 351 / 390;
+const SMALLEST_CONSOLE = 374 / 600;
+const shapes = [[places.slice(0, places.length / 2), PORTRAIT_PHONE], [places.slice(places.length / 2), SMALLEST_CONSOLE]];
+
+test('garden, shop and pantry texts stay readable on the smallest screens', () => {
+  shapes.forEach(([[, ...drawings], scale]) => drawings.forEach((drawing) => {
+    const sizes = [...drawing.matchAll(/font-size="([\d.]+)"/g)].flatMap(numbers);
+    assert.ok(sizes.length > 0);
+    sizes.forEach((size) => assert.ok(size * scale >= 11, `${size} units`));
+  }));
+});
+
+const touchAreas = (drawing) => {
+  const spots = [{ x: 0, y: 0, scale: 1 }];
+  return [...drawing.matchAll(/<g\b[^>]*>|<\/g>|<rect data-hit=""[^>]*>/g)].flatMap(([tag]) => {
+    const current = spots.at(-1);
+    if (tag === '</g>') {
+      spots.pop();
+      return [];
+    }
+    if (tag.startsWith('<g')) {
+      const [x, y] = numbers(tag.match(/translate\(([-\d.]+) ([-\d.]+)\)/) ?? ['', 0, 0]);
+      const [scale] = numbers(tag.match(/scale\(([\d.]+)\)/) ?? ['', 1]);
+      spots.push({ x: current.x + x * current.scale, y: current.y + y * current.scale, scale: current.scale * scale });
+      return [];
+    }
+    const [x, y, width, height] = numbers(tag.match(/x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/)).map((value) => value * current.scale);
+    return [{ left: current.x + x, top: current.y + y, right: current.x + x + width, bottom: current.y + y + height }];
+  });
+};
+
+test('touch areas are at least 44 pixels and never overlap', () => {
+  const fullSeats = SEATS.map((order) => order ?? { ...SEATS[0], customer: 'marina', orderId: 'two' });
+  const fullRooms = [false, true].map((landscape) => diningRoom({ landscape, seats: fullSeats, playerLook: LOOK }));
+  shapes.forEach(([drawings, scale], shape) => [fullRooms[shape], ...drawings].forEach((drawing) => {
+    const areas = touchAreas(drawing);
+    assert.equal(areas.length, buttonsOf(drawing).length);
+    areas.forEach((area, index) => {
+      const side = Math.min(area.right - area.left, area.bottom - area.top) * scale;
+      assert.ok(side >= 44, `${side} pixels`);
+      areas.slice(index + 1).forEach((other) => assert.ok(!overlap(area, other, 0.01), JSON.stringify([area, other])));
+    });
+  }));
 });
 
 test('a sown tomato shows a sprout and a mound, not the grown plant', () => {
