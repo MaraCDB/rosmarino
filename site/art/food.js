@@ -3,7 +3,7 @@ import { INK, at, blob, box, clipped, flat, flatPath, line, oval, path, picture,
 
 const thin = line(3);
 const LEAF = '#3aa655';
-const leaf = (x, y, size, angle, color = LEAF) => at(x, y, path('M0 0Q-6-7 0-15Q6-7 0 0Z', color, line(2.6 / size)) + stroke('M0-2V-9', 1.6 / size, '#23703a'), size, angle);
+export const leaf = (x, y, size, angle, color = LEAF) => at(x, y, path('M0 0Q-6-7 0-15Q6-7 0 0Z', color, line(2.6 / size)) + stroke('M0-2V-9', 1.6 / size, '#23703a'), size, angle);
 
 const wheat = (x, y, scale = 1) => at(x, y, stroke('M0 9V-3', 1.8, '#c98a1d') + [[-3, 2], [3, 2], [-3, -3], [3, -3], [0, -7]].map(([dx, dy]) => flat(dx, dy, 2.2, 3, '#efb23a')).join(''), scale);
 const tomato = `${oval(20, 23, 14, 12.5, '#d0341f', thin)}${flat(18.5, 21.5, 11.5, 10, '#ef4f3c')}${flat(13, 18, 3.6, 2.2, '#fff', 0.65)}${path('M20 14L12 11L15 16.5L13 20L20 17.5L27 20L25 16.5L28 11Z', LEAF, line(2.4))}${stroke('M20 13q0-5 4-7', 3)}`;
@@ -50,10 +50,58 @@ export const itemFigure = (id) => ICONS[id];
 /** Icon of an ingredient, a tool, a crop or a book, alone. */
 export const itemIcon = (id) => picture('-1 -1 42 42', ICONS[id], 'aria-hidden="true"');
 
-/** A finished dish to place inside a scene: the origin is the center of the plate, 80 wide. A covered plate until every recipe has its drawing. */
-export const dish = () => oval(0, 6, 40, 13, '#fff', line(4)) + flat(0, 4.5, 31, 8, '#e3e7f3')
-  + path('M-28 4Q-27-26 0-26T28 4Q0 13-28 4Z', '#b9c4dc', line(4)) + clipped('<path d="M-28 4Q-27-26 0-26T28 4Q0 13-28 4Z"/>', flatPath('M-30 14V-30H8Q19-14 14 14Z', '#dbe3f2') + stroke('M-18-3Q-16-15-7-18', 4.5, '#fff'))
-  + path('M-28 4Q-27-26 0-26T28 4Q0 13-28 4Z', 'none', line(4)) + oval(0, -30, 5, 4.5, '#ffc629', line(3.5));
+/** Marks a drawing with the code of the food it shows. */
+export const ingredient = (id, content) => `<g data-food="${id}">${content}</g>`;
+
+export const tomatoCube = (x, y, angle = 0, scale = 1) => at(x, y, box(-4.6, -4.2, 9.2, 8.4, 2, '#ef4f3c', line(2.4)) + flat(-1.4, -1.4, 1.5, 1.2, '#ffc2b5'), scale, angle);
+export const breadCube = (x, y, angle = 0, scale = 1) => at(x, y, box(-6.5, -6, 13, 12, 3, '#d08a42', line(2.8)) + box(-3.8, -3.8, 8.5, 5.5, 1.5, '#ffe2a6', ''), scale, angle);
+export const zucchiniRound = (x, y, scale = 1, inside = '#e4f3ae') => at(x, y, oval(0, 0, 8, 4.4, '#3a9a44', line(2.2)) + flat(0, 0, 5.2, 2.4, inside) + flat(-2, 0, 0.8, 0.6, '#8fbf5a') + flat(2, 0.3, 0.8, 0.6, '#8fbf5a'), scale);
+export const halfBerry = (x, y, angle = 0, scale = 1) => at(x, y, path('M0 9Q-10 2-8-5Q-4-9 0-6Q4-9 8-5Q10 2 0 9Z', '#ef4f3c', line(2.6)) + flatPath('M0 5Q-4 1-3-3Q0-5 3-3Q4 1 0 5Z', '#ffb3a6'), scale, angle);
+export const lemonSlice = (x, y, scale = 1, angle = 0) => at(x, y, oval(0, 0, 13, 11.5, '#ffc629', line(3)) + flat(0, 0, 9.8, 8.4, '#fffbe0') + flatPath('M0-1.4L-3.4-7Q0-8.6 3.4-7ZM1.4 0L7.4-4Q9 0 7.4 3.4ZM0 1.4L3.6 6.6Q0 8.4-3.6 6.6ZM-1.4 0L-7.4 3.4Q-9 0-7.4-4Z', '#ffd94a'), scale, angle);
+export const COOKIES = {
+  star: path('M0-12L3.8-4.6L12-3.6L6 2L7.6 10L0 6.2L-7.6 10L-6 2L-12-3.6L-3.8-4.6Z', '#eab25f', line(3)) + stroke('M-3-3L0-7', 2, '#ffe6b0'),
+  heart: path('M0 11Q-14 1-11-6Q-7-13 0-6Q7-13 11-6Q14 1 0 11Z', '#eab25f', line(3)) + stroke('M-7-5Q-6-8-4-7.5', 2, '#ffe6b0'),
+  round: oval(0, 0, 11, 10, '#eab25f', line(3)) + [[-4, -3], [4, -4], [0, 3], [-5, 4], [5, 3]].map(([x, y]) => flat(x, y, 1.3, 1.3, '#fff')).join(''),
+};
+
+const plate = (color = '#fff', shade = '#dfe4f1') => oval(0, 6, 40, 13, color, line(4)) + flat(0, 4.5, 31, 8, shade);
+const bowl = (color, shine) => path('M-37-4Q-33 21-14 21H14Q33 21 37-4Z', color, line(4)) + stroke('M-29 5Q-26 14-17 16', 3.5, shine) + oval(0, -4, 37, 12, color, line(4));
+const nest = (outline, color, strands) => path(outline, color, line(3.5)) + clipped(`<path d="${outline}"/>`, strands) + path(outline, 'none', line(3.5));
+const spaghettiNest = (color, edge) => nest('M-28 4Q-33-9-20-14Q-14-26 0-25Q15-26 20-14Q33-9 28 4Q14 13 0 12T-28 4Z', color,
+  stroke('M-26-2Q-10-16 6-4T28-3M-24 7Q-12-6 2 5T26 5M-18-12Q-4-24 8-14T24-12M-12 11Q0 0 14 11', 2.6, edge) + stroke('M-20-9Q-14-18-4-19', 3, '#fff3b8'));
+const ribbonNest = () => nest('M-30 4Q-34-8-22-13Q-18-24 0-23T22-13Q34-8 30 4Q14 13 0 12T-30 4Z', '#e0a93a',
+  ['M-32-3Q-16-18-2-4T32-6', 'M-28 9Q-14-6 2 6T30 6', 'M-22-15Q-8-24 4-13T26-15'].map((d) => stroke(d, 9.5, '#c98a1d') + stroke(d, 6.5, '#fff0b5')).join(''));
+const toast = (x, y, angle) => at(x, y, path('M-15 13V-3Q-20-15-9-17H9Q20-15 15-3V13Q0 17-15 13Z', '#b8702f', line(3)) + flatPath('M-11 10V-3Q-15-12-7-13.5H7Q15-12 11-3V10Q0 13-11 10Z', '#f3c274'), 1, angle);
+const basilAt = (leaves) => ingredient('basilico', leaves.map(([x, y, size, angle, color = '#46b95a']) => leaf(x, y, size, angle, color)).join(''));
+
+const DISHES = {
+  spaghetti: () => plate() + ingredient('spaghetti', spaghettiNest('#ffd35c', '#d99a12'))
+    + ingredient('sauce', path('M-19-13Q-17-29 0-29T20-13Q17-5 11-10Q8-1 2-7Q-5 1-9-8Q-15-4-19-13Z', '#e5402c', line(3)) + flat(-7, -21, 5, 2.4, '#ff9a86')) + basilAt([[1, -25, 0.95, -48], [1, -25, 0.95, 48]]),
+  bruschetta: () => box(-41, 1, 82, 15, 7, '#c9793f', line(4)) + stroke('M-32 6H8', 2.6, '#f0ad68')
+    + [[-18, -8, -8], [19, -8, 8]].map(([x, y, angle]) => ingredient('pane', toast(x, y, angle)) + ingredient('pomodori', tomatoCube(x - 7, y - 6, 10) + tomatoCube(x + 6, y - 8, -14) + tomatoCube(x - 1, y + 2, 20) + tomatoCube(x + 9, y + 3)) + basilAt([[x - 1, y - 4, 0.9, angle * 4]])).join(''),
+  frittata: () => plate() + ingredient('uova', path('M-34-8Q-34-20 0-20T34-8V2Q34 13 0 13T-34 2Z', '#e39a2b', line(3.5)) + flat(0, -8, 31, 10, '#ffcf45') + flat(-14, -13, 9, 2.4, '#ffeaa0'))
+    + ingredient('zucchine', zucchiniRound(-19, -7) + zucchiniRound(-2, -12.5) + zucchiniRound(17, -9) + zucchiniRound(2, -3.5)),
+  tagliatelle: () => plate('#a9cdfb', '#7fb2f2') + ingredient('farina', ribbonNest())
+    + ingredient('burro', path('M-11-23L-1-29L12-25V-17L1-11L-11-15Z', '#ffe45e', line(3)) + stroke('M-11-23L1-19L12-25M1-19V-11', 2.2)) + basilAt([[17, -8, 0.95, 62]]),
+  crostata: () => oval(0, 8, 40, 12, '#fff', line(4)) + ingredient('farina', path('M-37-8L-31 9Q0 19 31 9L37-8Z', '#c9793f', line(3.5)) + stroke('M-26 4l1 7M-14 7l.6 7M0 8v7M14 7l-.6 7M26 4l-1 7', 2.4, '#8a4f2c') + oval(0, -8, 37, 13, '#e9a55d', line(3.5)) + flat(0, -8, 30, 9, '#ffe2a6'))
+    + ingredient('fragole', halfBerry(-19, -9, -20, 0.9) + halfBerry(19, -9, 20, 0.9) + halfBerry(-7, -14, 10, 0.95) + halfBerry(8, -14, -10, 0.95) + halfBerry(0, -6, 0, 1.05)),
+  limone: () => plate('#8ed3c7', '#6fbcb0') + ingredient('spaghetti', spaghettiNest('#ffe978', '#dbb021')) + ingredient('limoni', lemonSlice(3, -22) + stroke('M-20-7q4-4 7 0M14-3q4-4 7 0M-6 5q4-4 7 0', 2.8, '#f29f05')),
+  biscotti: () => plate('#ff8fb1', '#e8708f') + ingredient('farina', at(-21, -5, COOKIES.round) + at(21, -4, COOKIES.heart, 1.05) + at(0, -2, COOKIES.round, 1.05) + at(-9, -19, COOKIES.heart, 1.05) + at(12, -21, COOKIES.star, 1.12)),
+  verde: () => plate() + ingredient('uova', path('M-34 5Q-35-24 0-25T34 5Q0 14-34 5Z', '#ffcf45', line(3.5)) + flatPath('M-31 4Q0 12 31 4Q31-1 30-4Q0 6-30-4Q-31-1-31 4Z', '#e39a2b') + stroke('M-22-8Q-17-18-7-19', 3.4, '#fff0ad') + flat(20, -12, 4, 2.4, '#eeb02f'))
+    + basilAt([[-3, -4, 1.1, -58], [4, -4, 1.1, 58], [0, -5, 1.4, -4, '#2f9a45']]),
+  panzanella: () => ingredient('pane', breadCube(-20, -13, -12) + breadCube(18, -14, 14) + breadCube(-2, -22, 8)) + ingredient('pomodori', tomatoCube(-10, -19, 14) + tomatoCube(9, -21, -10)) + bowl('#3f8ae8', '#a9cdfb')
+    + ingredient('pane', breadCube(-22, -8, -14) + breadCube(2, -9, 6) + breadCube(22, -8, 12)) + ingredient('pomodori', tomatoCube(-10, -10, 20) + tomatoCube(12, -11, -14) + tomatoCube(-2, -17, 5)) + basilAt([[-15, -12, 0.95, -34], [9, -15, 1.05, 26]]),
+  vellutata: () => rope('M-36-3Q-46-5-44 4Q-42 9-33 7M36-3Q46-5 44 4Q42 9 33 7', 2, '#fff', 2.8) + bowl('#fff', '#dfe4f1') + ingredient('zucchine', flat(0, -3.4, 31, 8.6, '#7cbf4b') + stroke('M-20-5Q-8-11 6-9', 2.6, '#b6e08a') + zucchiniRound(-11, -2) + zucchiniRound(12, -4))
+    + ingredient('olio', [[1, -7.6, 2.4], [23, -1, 2.2], [-24, -4, 2]].map(([x, y, size]) => flat(x, y, size, size / 2, '#ffe27a')).join('')) + stroke('M-10-19q-5-6 0-11M7-19q-5-6 0-11', 4.5, '#9aa4c4'),
+  pizza: () => ingredient('farina', path('M-40-6V2A40 15 0 0 0 40 2V-6Z', '#c9793f', line(4)) + oval(0, -6, 40, 15, '#e9a55d', line(3.5))) + ingredient('sauce', flat(0, -6, 33, 11, '#e5402c'))
+    + ingredient('mozzarella', [[-17, -6, 8, 3.8], [6, -10, 8, 3.2], [19, -3, 7.5, 3.6], [-3, 0, 8.5, 3.6]].map(([x, y, rx, ry]) => flat(x, y, rx, ry, '#fffdf2')).join('')) + basilAt([[-7, -3, 0.9, -62, '#2f9a45'], [10, -4, 0.9, 58, '#2f9a45'], [1, -3, 0.8, 0, '#2f9a45']]),
+};
+
+/** A finished dish to place inside a scene: the origin is the center of the plate, 80 wide. */
+export const dish = (recipeId) => DISHES[recipeId]();
+
+/** A finished dish alone. */
+export const dishIcon = (recipeId) => picture('-48 -40 96 64', dish(recipeId), 'aria-hidden="true"');
 
 const stem = (d, color = LEAF, width = 5) => stroke(d, width + 5) + stroke(d, width, color);
 const growingLeaf = (x, y, size, angle, color) => at(x, y, path('M0 0Q-9-8-7-18Q-4-27 0-30Q4-27 7-18Q9-8 0 0Z', color, line(3.6 / size)) + stroke('M0-5V-20', 2.2 / size, '#23703a'), size, angle);

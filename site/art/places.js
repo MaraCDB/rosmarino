@@ -9,9 +9,9 @@ const WIDE = RIGHT - LEFT;
 const TOP = -900;
 const WOOD = '#d98f52';
 
-const scene = (landscape, content) => picture(landscape ? '0 0 600 354' : '0 0 390 640', content, `width="100%" height="100%" preserveAspectRatio="xMidYMax meet" data-shape="${landscape ? 'landscape' : 'portrait'}"`);
-const range = (count) => Array.from({ length: count }, (_, index) => index);
-const wide = (y, height, fill) => `<rect x="${LEFT}" y="${y}" width="${WIDE}" height="${height}" fill="${fill}"/>`;
+export const scene = (landscape, content) => picture(landscape ? '0 0 600 354' : '0 0 390 640', content, `width="100%" height="100%" preserveAspectRatio="xMidYMax meet" data-shape="${landscape ? 'landscape' : 'portrait'}"`);
+export const range = (count) => Array.from({ length: count }, (_, index) => index);
+export const wide = (y, height, fill) => `<rect x="${LEFT}" y="${y}" width="${WIDE}" height="${height}" fill="${fill}"/>`;
 
 const wrap = (label, longest) => label.split(' ').reduce((rows, word) => {
   const last = rows[rows.length - 1];
@@ -39,7 +39,7 @@ const room = ({ center, floor, bottom, wall, panel, tiles, panelHeight = 84 }) =
   + checkers(center, floor, bottom, tiles)
   + wide(floor - 12, 12, lighter(panel, 0.6)) + stroke(`M${LEFT} ${floor - 12}H${RIGHT}M${LEFT} ${floor}H${RIGHT}`, 3);
 
-const garland = (y, step = 74) => range(Math.ceil(WIDE / step)).map((index) => {
+export const garland = (y, step = 74) => range(Math.ceil(WIDE / step)).map((index) => {
   const x = LEFT + index * step;
   const bulb = ['#ffc629', '#ef4f3c', '#46b95a', '#3f8ae8'][index % 4];
   return stroke(`M${x} ${y}q${step / 2} 26 ${step} 0`, 2.6) + at(x + step / 2, y + 14, box(-3, -2, 6, 6, 1.5, INK, '') + oval(0, 10, 6, 7.5, bulb, line(2.6)) + flat(-2, 7.5, 1.6, 2.4, '#fff', 0.8));
@@ -52,7 +52,7 @@ const frame = (x, y, width, height, color, content) => box(x, y, width, height, 
 const icon = (id, x, y, scale) => at(x - 20 * scale, y - 20 * scale, itemFigure(id), scale);
 
 const TOWERS = [[-6, 30, 46, '#ff8fb1'], [22, 26, 64, '#7d5bd0'], [46, 24, 40, '#ffc629'], [68, 30, 74, '#16a39e'], [96, 26, 52, '#ef4f3c'], [120, 30, 66, '#3f8ae8'], [148, 30, 44, '#ffb347']];
-const cityWindow = (x, y, width, height) => at(x, y, box(-8, -8, width + 16, height + 16, 8, '#fff6e2', line(4.5))
+export const cityWindow = (x, y, width, height) => at(x, y, box(-8, -8, width + 16, height + 16, 8, '#fff6e2', line(4.5))
   + clipped(`<rect width="${width}" height="${height}" rx="4"/>`, box(0, 0, width, height, 0, '#9fdcfb', '')
     + flat(width * 0.8, height * 0.25, 13, 13, '#ffe27a') + blob([[26, 24, 7], [36, 20, 9], [47, 25, 7]], '#fff', 0)
     + TOWERS.map(([left, wideness, tall, color], index) => box(left, height - 14 - tall, wideness, tall + 20, index % 2 ? 9 : 3, lighter(color, 0.25), line(2.6))
@@ -62,7 +62,7 @@ const cityWindow = (x, y, width, height) => at(x, y, box(-8, -8, width + 16, hei
   + path(`M-14-16H${width + 14}V2Q${width * 0.92} 14 ${width * 0.82} 3Q${width * 0.7} 14 ${width * 0.58} 3Q${width * 0.46} 14 ${width * 0.34} 3Q${width * 0.22} 14 ${width * 0.1} 3Q${width * 0.02} 12-14 2Z`, '#ef4f3c', line(4))
   + stroke(`M${width * 0.2}-9V-1M${width * 0.45}-9V-1M${width * 0.7}-9V-1M${width * 0.93}-9V-1`, 4, '#ffb3a6'));
 
-const herbPot = (x, y, scale, id = 'basilico') => at(x, y, at(0, -20, plantFigure(id, 2), 0.72) + path('M-17-24H17L13 0H-13Z', '#e2703a', line(4)) + box(-20, -28, 40, 9, 3, '#f79a62', line(4)), scale);
+export const herbPot = (x, y, scale, id = 'basilico') => at(x, y, at(0, -20, plantFigure(id, 2), 0.72) + path('M-17-24H17L13 0H-13Z', '#e2703a', line(4)) + box(-20, -28, 40, 9, 3, '#f79a62', line(4)), scale);
 
 const table = () => `${flat(0, 132, 46, 8, INK, 0.18)}${path('M-9 96H9L11 126H-11Z', WOOD, line(4.5))}${path('M-28 133Q-26 121 0 121T28 133Z', WOOD, line(4.5))}`
   + clipped('<path d="M-61 76Q-60 58 0 58T61 76L57 108Q48 116 38 109Q28 118 19 111Q9 119 0 112Q-9 119-19 111Q-28 118-38 109Q-48 116-57 108Z"/>',
@@ -204,7 +204,7 @@ const priceTag = (x, y, { price, taken }) => at(x, y, taken
 const product = (entry, { x, y, width, height, scale, tag }) => touchable({ action: 'pick', value: entry.id, label: `${nameOf(entry.id)}, ${entry.taken ? 'preso' : `${entry.price} ${entry.price === 1 ? 'moneta' : 'monete'}`}`, hit: [x - width / 2, y - height + 2, width, height] },
   flat(x, y - SHELF - 1, 20 * scale, 4, INK, 0.2) + `<g${entry.taken ? ' opacity="0.45"' : ''}>${icon(entry.id, x, y - SHELF - 19 * scale, scale)}</g>` + tag(x, y - 2, entry));
 
-const jar = (x, y, color, tall = 34) => box(x - 13, y - tall, 26, tall, 6, '#eef6fb', line(3)) + box(x - 10, y - tall * 0.66, 20, tall * 0.66 - 3, 3, color, '') + box(x - 14, y - tall - 6, 28, 9, 3, '#e2a06a', line(3));
+export const jar = (x, y, color, tall = 34) => box(x - 13, y - tall, 26, tall, 6, '#eef6fb', line(3)) + box(x - 10, y - tall * 0.66, 20, tall * 0.66 - 3, 3, color, '') + box(x - 14, y - tall - 6, 28, 9, 3, '#e2a06a', line(3));
 const plates = (x, y) => range(5).map((index) => box(x - 24, y - 6 - index * 6, 48, 6, 3, index % 2 ? '#a9cdfb' : '#fff', line(2.6))).join('');
 const cup = (x, y, color) => stroke(`M${x + 11} ${y - 18}q12 0 10 8q-2 6-10 5`, 4) + path(`M${x - 13} ${y - 24}H${x + 13}L${x + 10} ${y}H${x - 10}Z`, color, line(3)) + stroke(`M${x - 7} ${y - 18}l1 10`, 3, lighter(color, 0.6));
 const spines = (x, y, colors) => colors.map((color, index) => box(x - colors.length * 6.5 + index * 13, y - 44 + (index * 7) % 12, 13, 44 - (index * 7) % 12, 2.5, color, line(3)) + stroke(`M${x - colors.length * 6.5 + index * 13 + 4} ${y - 26 + (index * 7) % 12}h5`, 2.4, '#fff3b8')).join('');

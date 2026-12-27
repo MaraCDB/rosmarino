@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ristorante Rosmarino: tavola 1, persone e luoghi</title>
+<title>Ristorante Rosmarino: tavole dei disegni</title>
 <link rel="icon" href="../assets/logo.svg">
 <style>
 @font-face { font-family: Lexend; src: url(../site/font/lexend.woff2) format("woff2"); font-weight: 100 900; }
@@ -22,6 +22,9 @@ figure svg { display: block; margin: 0 auto; }
 figcaption { margin-top: 8px; font-weight: 700; font-size: 14px; }
 .person svg { width: 170px; }
 .item svg { width: 72px; height: 72px; }
+.dish svg { width: 250px; }
+.bubble svg { width: 48px; }
+.moment { width: 300px; height: 492px; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; }
 .plants { display: grid; grid-template-columns: repeat(4, 130px); }
 .logos figure:nth-child(2) { background: var(--grape); color: #fff; }
 .logos img { display: block; }
@@ -54,8 +57,9 @@ figcaption { margin-top: 8px; font-weight: 700; font-size: 14px; }
 <header><img src="../assets/logo.svg" alt="Ristorante Rosmarino"></header>
 <main></main>
 <script type="module">
-import { BOOKS, CUSTOMERS, ITEMS, PLANTS, SHOPS } from '../site/data.js';
-import { itemIcon, plantIcon } from '../site/art/food.js';
+import { BOOKS, CUSTOMERS, ITEMS, PLANTS, RECIPES, SHOPS } from '../site/data.js';
+import { dishIcon, itemIcon, plantIcon } from '../site/art/food.js';
+import { kitchenScene } from '../site/art/kitchen.js';
 import { customer, player, regina } from '../site/art/people.js';
 import { diningRoom, gardenPlace, pantryPlace, shopPlace } from '../site/art/places.js';
 
@@ -107,6 +111,18 @@ const phone = ([name, speech, draw], width, height) => {
 const figure = (drawing, caption, kind = '') => `<figure class="${kind}">${drawing}<figcaption>${caption}</figcaption></figure>`;
 const section = (id, title, note, content) => `<section id="${id}"><h2>${title}</h2><p>${note}</p>${content}</section>`;
 const row = (content, kind = '') => `<div class="row ${kind}">${content}</div>`;
+const stepScene = (recipe, index, taps, landscape) => {
+  const { scene, count } = RECIPES[recipe].steps[index];
+  return kitchenScene(scene, { recipe, taps, total: count, landscape });
+};
+const stepRow = ([recipe, index]) => {
+  const { text, count } = RECIPES[recipe].steps[index];
+  const moments = [...new Set([0, Math.ceil(count / 2), count])];
+  return `<div><h3>${RECIPES[recipe].name}: ${text}</h3>${row(moments.map((taps) => figure(`<div class="moment">${stepScene(recipe, index, taps, false)}</div>`, taps === 0 ? 'Prima di cominciare' : taps === count ? `Fatto, ${count} ${count === 1 ? 'tocco' : 'tocchi'}` : `Dopo ${taps} ${taps === 1 ? 'tocco' : 'tocchi'}`)).join(''))}</div>`;
+};
+const everyStep = Object.entries(RECIPES).flatMap(([recipe, { steps }]) => steps.map((_, index) => [recipe, index]));
+const kitchenMoments = [['spaghetti', 1, 2], ['spaghetti', 3, 2], ['spaghetti', 4, 5], ['frittata', 3, 2], ['crostata', 2, 1], ['pizza', 3, 2], ['bruschetta', 3, 1], ['tagliatelle', 1, 3]];
+const kitchenPhones = (moments, width, height) => row(moments.map(([recipe, index, taps]) => phone([RECIPES[recipe].name, RECIPES[recipe].steps[index].text, (landscape) => stepScene(recipe, index, taps, landscape)], width, height)).join(''));
 const logoAt = (width) => figure(`<img src="../assets/logo.svg" alt="" width="${width}">`, `${width} px`);
 
 const sections = {
@@ -119,6 +135,13 @@ const sections = {
   orizzontale: section('orizzontale', 'Luoghi in orizzontale', 'Telefono 812 x 375.', row(scenes.map((entry) => phone(entry, 812, 375)).join(''))),
   console: section('console', 'Luoghi nella console', 'Schermo della console 890 x 556.', row(scenes.map((entry) => phone(entry, 890, 556)).join(''))),
   minima: section('minima', 'Console più piccola', 'Schermo 598 x 374: il caso più stretto.', row(scenes.map((entry) => phone(entry, 598, 374)).join(''))),
+  piatti: section('piatti', 'I piatti finiti', 'Grandi, e sotto piccoli come nel fumetto dei clienti.', row(Object.entries(RECIPES).map(([id, { name }]) => figure(dishIcon(id), name, 'dish')).join('')) + `<div style="height:16px"></div>` + row(Object.entries(RECIPES).map(([id, { name }]) => figure(dishIcon(id), name, 'bubble')).join(''))),
+  ...Object.fromEntries(Object.entries(RECIPES).map(([id, { name }]) => [`passi-${id}`, section(`passi-${id}`, name, 'Ogni passo prima di cominciare, a metà e alla fine.', `<div class="row">${everyStep.filter(([recipe]) => recipe === id).map(stepRow).join('')}</div>`)])),
+  'cucina-verticale': section('cucina-verticale', 'Cucina in verticale', 'Telefono 375 x 812.', kitchenPhones(kitchenMoments, 375, 812)),
+  'cucina-orizzontale': section('cucina-orizzontale', 'Cucina in orizzontale', 'Telefono 812 x 375.', kitchenPhones(kitchenMoments, 812, 375)),
+  'cucina-console': section('cucina-console', 'Cucina nella console', 'Schermo della console 890 x 556.', kitchenPhones(kitchenMoments, 890, 556)),
+  'cucina-minima': section('cucina-minima', 'Cucina nella console più piccola', 'Schermo 598 x 374: il caso più stretto.', kitchenPhones(kitchenMoments, 598, 374)),
+  sala: section('sala', 'La sala con i piatti veri', 'Telefono in verticale e console.', row(scenes.slice(0, 2).map((entry) => phone(entry, 375, 812)).join('') + scenes.slice(0, 2).map((entry) => phone(entry, 890, 556)).join(''))),
 };
 const only = new URLSearchParams(location.search).get('parte');
 if (only) document.querySelector('header').remove();

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { BOOKS, COLORS, CUSTOMERS, HAIR_COLORS, HAIR_STYLES, HATS, BOTTOMS, ITEMS, PLANTS, SHOPS, SKINS, TOPS } from '../site/data.js';
-import { itemIcon, plantIcon } from '../site/art/food.js';
+import { BOOKS, COLORS, CUSTOMERS, HAIR_COLORS, HAIR_STYLES, HATS, BOTTOMS, ITEMS, PLANTS, RECIPES, SHOPS, SKINS, TOPS } from '../site/data.js';
+import { dishIcon, itemIcon, plantIcon } from '../site/art/food.js';
+import { kitchenScene } from '../site/art/kitchen.js';
 import { customer, player, regina } from '../site/art/people.js';
 import { diningRoom, gardenPlace, pantryPlace, shopPlace } from '../site/art/places.js';
 
@@ -30,8 +31,13 @@ const places = [false, true].flatMap((landscape) => [
   ...Object.keys(SHOPS).map((shop) => shopPlace({ landscape, shop, shelves: shelvesOf(shop) })),
   pantryPlace({ landscape, shelves: IDS.map((id, count) => ({ id, count })) }),
 ]);
+const kitchenSteps = [false, true].flatMap((landscape) => Object.entries(RECIPES).flatMap(([recipe, { steps }]) => steps.map((step) => ({
+  recipe, step, drawings: Array.from({ length: step.count + 1 }, (_, taps) => kitchenScene(step.scene, { recipe, taps, total: step.count, landscape })),
+}))));
 const everyDrawing = [
   ...places,
+  ...kitchenSteps.flatMap(({ drawings }) => drawings),
+  ...Object.keys(RECIPES).map(dishIcon),
   ...MOODS.flatMap((mood) => [regina({ mood }), ...Object.keys(CUSTOMERS).map((id) => customer(id, { mood }))]),
   ...[...IDS, ...Object.keys(BOOKS)].map(itemIcon),
   ...Object.keys(PLANTS).flatMap((id) => STAGES.map((stage) => plantIcon(id, stage))),
@@ -184,6 +190,43 @@ test('touch areas are at least 44 pixels and never overlap', () => {
       areas.slice(index + 1).forEach((other) => assert.ok(!overlap(area, other, 0.01), JSON.stringify([area, other])));
     });
   }));
+});
+
+const foodsOf = (recipeId) => new Set([dishIcon(recipeId), ...kitchenSteps.filter(({ recipe }) => recipe === recipeId).flatMap(({ drawings }) => drawings)]
+  .flatMap((drawing) => [...drawing.matchAll(/data-food="([^"]+)"/g)].map(([, id]) => id)));
+
+test('every step of every recipe has a scene that changes at each tap', () => {
+  const counterColor = '#e8a862';
+  kitchenSteps.forEach(({ recipe, step, drawings }) => {
+    drawings.forEach((drawing) => assert.match(drawing, /^<svg[\s\S]+<\/svg>$/));
+    const counters = drawings.map((drawing) => withoutIds(drawing.split(counterColor)[1]));
+    assert.equal(new Set(counters).size, step.count + 1, `${recipe} ${step.scene}`);
+  });
+});
+
+test('every stirring step shows a tool to move', () => {
+  const stirring = kitchenSteps.filter(({ step }) => step.stir);
+  assert.ok(stirring.length > 0);
+  stirring.forEach(({ drawings }) => drawings.forEach((drawing) => assert.equal(drawing.match(/data-spoon/g)?.length, 1)));
+});
+
+test('eleven different dishes', () => {
+  const dishes = Object.keys(RECIPES).map(dishIcon);
+  assert.equal(dishes.length, 11);
+  assertAllDifferent(dishes);
+});
+
+test('lemon spaghetti never show the tomato sauce', () => {
+  assert.ok(foodsOf('spaghetti').has('sauce'));
+  assert.ok(foodsOf('limone').has('spaghetti'));
+  assert.ok(!foodsOf('limone').has('sauce'));
+  assert.ok(!foodsOf('limone').has('pomodori'));
+});
+
+test('soup never shows spaghetti', () => {
+  assert.ok(foodsOf('vellutata').has('zucchine'));
+  assert.ok(!foodsOf('vellutata').has('spaghetti'));
+  assert.ok(!foodsOf('vellutata').has('sauce'));
 });
 
 test('a sown tomato shows a sprout and a mound, not the grown plant', () => {
