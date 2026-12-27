@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rosmarino</title>
+<meta name="claude:search" content="Rosmarino è un gioco di cucina rilassante, senza timer né sconfitte. Si crea il proprio personaggio, si coltiva un piccolo orto, si fa la spesa nelle botteghe e si cucina con Nonna Regina. Grafica colorata con contorni blu scuro.">
+<link href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--n:#23264d;--r:#ee3b2b;--g:#7ed34f;--y:#ffc72c;--c:#fff;--s:#bfe7ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.45 Lexend,system-ui,sans-serif;color:var(--n);background:var(--s);user-select:none}
+#app{max-width:460px;margin:auto;min-height:100vh;padding:12px 12px 90px}
+h1,h2{font-family:"Cherry Bomb One",Lexend,sans-serif;font-weight:400;margin:6px 0;text-align:center}
+h1{font-size:54px;color:var(--r);-webkit-text-stroke:6px var(--n);paint-order:stroke fill}
+h2{font-size:28px}
+p{margin:8px 0}
+.card{background:var(--c);border:3px solid var(--n);border-radius:20px;padding:12px;margin:10px 0;box-shadow:0 5px 0 #23264d33}
+button{font:700 16px Lexend,system-ui,sans-serif;color:var(--n);background:var(--c);border:3px solid var(--n);border-radius:16px;padding:10px 14px;box-shadow:0 4px 0 #23264d55;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:none}
+button.on{background:var(--n);color:#fff}
+button.go{background:var(--r);color:#fff;width:100%;font-size:20px;margin-top:8px}
+button:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:6px 0}
+.sw{width:36px;height:36px;border-radius:50%;padding:0}
+.sw.on{outline:4px solid var(--n);outline-offset:2px}
+input{font:600 18px Lexend,sans-serif;width:100%;padding:10px;border:3px solid var(--n);border-radius:16px;color:var(--n)}
+.item{display:flex;align-items:center;gap:10px;margin:10px 0}
+.item b{flex:1}.ic{font-size:30px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:4px;padding:8px 6px;background:#fff;border-top:3px solid var(--n)}
+nav button{flex:1;max-width:90px;padding:4px;font-size:11px;box-shadow:none}
+nav span{display:block;font-size:22px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.pill{background:#fff;border:3px solid var(--n);border-radius:14px;padding:4px 10px}
+a{color:var(--n);font-weight:700}
+.pots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pot{text-align:center;background:var(--g);min-height:190px}
+.big{font-size:60px;line-height:1.3}
+#pan{margin:8px 0;touch-action:none;cursor:pointer}#pan svg{display:block;width:100%;border:3px solid var(--n);border-radius:18px;background:#ffe3a8}
+.chop{animation:chop .22s ease-out}.drop{animation:drop .35s ease-in}.wob{animation:wob .3s}.steam{animation:steam 1.6s ease-in-out infinite}
+@keyframes chop{0%{transform:translateY(-45px)}}@keyframes drop{0%{transform:translateY(-80px);opacity:0}}@keyframes wob{50%{transform:translateX(9px)}}@keyframes steam{50%{transform:translateY(-10px);opacity:.3}}
+.bar{height:16px;border:3px solid var(--n);border-radius:10px;overflow:hidden;background:#fff}
+.bar i{display:block;height:100%;background:var(--y)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SKIN=['#ffd9b8','#e8ae80','#b97a4f','#7c4a30'];
+const COL=['#ee3b2b','#ffc72c','#3b82d6','#2fa34a','#14958f','#b05ccf','#ff8fb1','#23264d','#ffffff','#7a4a2b'];
+const HAIR=['#2b1d16','#7a4a2b','#f2c14e','#d9541e','#b9bccb','#b05ccf','#3b82d6'];
+const ITEMS={
+ spaghetti:['🍝','Spaghetti',3,'ali'],olio:['🫒','Olio d’oliva',4,'ali'],sale:['🧂','Sale grosso',1,'ali'],aglio:['🧄','Aglio',1,'ali'],
+ pane:['🥖','Pane per la scarpetta',2,'for'],
+ uova:['🥚','Uova',3,'ali'],farina:['🌾','Farina',2,'for'],burro:['🧈','Burro',3,'ali'],zucchero:['🍬','Zucchero',2,'ali'],
+ pentola:['🍲','Pentola',8,'cas'],mattarello:['🪵','Mattarello',8,'cas'],teglia:['🥧','Teglia da crostata',10,'cas'],padella:['🍳','Padella',7,'cas'],scolapasta:['🥣','Scolapasta',4,'cas']};
+const PLANTS={basilico:['🌿','Basilico',1],pomodori:['🍅','Pomodori',1],zucchine:['🥒','Zucchine',2],fragole:['🍓','Fragole',3]};
+const LV=[['Aiutante',0],['Cuoco',3],['Chef',7]];
+const level=()=>S.done>=7?3:S.done>=3?2:1;
+const R={
+ spaghetti:{lv:1,e:'🍝',n:'Spaghetti al pomodoro',q:'90 g di spaghetti, 4 pomodori, 1 spicchio d’aglio, olio, sale, basilico.',need:['pentola','padella','scolapasta','spaghetti','olio','sale','aglio'],crop:['pomodori','basilico'],use:['spaghetti','aglio'],pay:14,steps:[
+  ['Riempi la pentola d’acqua e accendi il fuoco','Versa',3,'💧💧🔥','water'],['Quando bolle, sala e butta gli spaghetti','Sala e butta',2,'🧂🍝','boil'],['Fai dorare piano l’aglio nell’olio','Aggiungi',2,'🫒🧄','garlic'],['Taglia i pomodori','Taglia',4,'🍅🍅🍅🍅','cutT'],['Mescola il sugo','Mescola',8,'stir','sauce'],['Scola al dente e salta nel sugo','Scola',2,'🥣🍝','drain'],['Impiatta con il basilico','Guarnisci',2,'🍝🌿','plate']]},
+ bruschetta:{lv:1,e:'🥖',n:'Bruschetta',q:'2 fette di pane, 2 pomodori, aglio, olio, sale, basilico.',need:['padella','pane','olio','sale','aglio'],crop:['pomodori','basilico'],use:['pane','aglio'],pay:9,steps:[
+  ['Abbrustolisci il pane in padella','Gira le fette',2,'🥖🥖','toast'],['Strofina l’aglio sul pane caldo','Strofina',4,'🧄🧄🧄🧄','rub'],['Taglia i pomodori a dadini','Taglia',4,'🍅🍅🍅🍅','cutT'],['Condisci e completa','Condisci',3,'🧂🫒🌿','brus']]},
+ frittata:{lv:2,e:'🍳',n:'Frittata di zucchine',q:'2 uova, 1 zucchina, olio, sale.',need:['padella','uova','olio','sale'],crop:['zucchine'],use:['uova'],pay:13,steps:[
+  ['Affetta le zucchine','Affetta',4,'🥒🥒🥒🥒','cutZ'],['Rosolale in padella con l’olio','Aggiungi',2,'🫒🥒','zpan'],['Sbatti le uova con il sale','Sbatti',8,'stir','beat'],['Versa le uova e cuoci piano, poi gira','Versa e gira',3,'🥚🥒🍳','omelet']]},
+ tagliatelle:{lv:2,e:'🍜',n:'Tagliatelle al burro',q:'100 g di farina, 1 uovo, burro, sale.',need:['pentola','padella','scolapasta','mattarello','farina','uova','burro','sale'],crop:['basilico'],use:['farina','uova','burro'],pay:19,steps:[
+  ['Fai la fontana di farina e rompi l’uovo','Aggiungi',2,'🌾🥚','flour'],['Impasta con le mani','Impasta',8,'stir','knead'],['Stendi la sfoglia col mattarello','Stendi',5,'🪵🪵🪵🪵🪵','roll'],['Arrotola e taglia le tagliatelle','Taglia',4,'🍜🍜🍜🍜','cutP'],['Lessa, scola e manteca col burro','Manteca',3,'💧🥣🧈','butter']]},
+ crostata:{lv:3,e:'🥧',n:'Crostata di fragole',q:'Farina, burro, zucchero, 1 uovo, fragole.',need:['teglia','mattarello','farina','burro','zucchero','uova'],crop:['fragole'],use:['farina','burro','zucchero','uova'],pay:28,steps:[
+  ['Impasta farina, burro, zucchero e uovo','Impasta',8,'stir','knead'],['Stendi la frolla e foderaci la teglia','Stendi',4,'🪵🪵🪵🥧','roll'],['Cuoci in forno: nessun rischio di bruciarla','Inforna',1,'🔥','oven'],['Decora con le fragole','Decora',5,'🍓🍓🍓🍓🍓','tart']]}};
+const PAGES=[['Il pane della domenica','«Da bambina la bruschetta era la merenda dopo l’orto. Il pane vecchio non si butta mai.»'],['La sfoglia di mia madre','«Mia madre diceva che la sfoglia è pronta quando ci vedi attraverso la finestra.»'],['La crostata della festa','«La facevo per la festa del paese. L’ultima fetta era sempre di chi aveva lavato i piatti.»']];
+const YIELD={limoni:3,basilico:3,pomodori:4,zucchine:2,fragole:6};
+const PACK={olio:5,sale:5};
+const TOOLS=Object.keys(ITEMS).filter(k=>ITEMS[k][3]=='cas');
+const uses=(r,k)=>k=='pomodori'?(r.n=='Bruschetta'?2:4):k=='fragole'?6:1;
+const missing=r=>[...r.need.filter(k=>!S.inv[k]).map(k=>ITEMS[k][0]+' '+ITEMS[k][1]),...r.crop.filter(k=>(S.crop[k]||0)<uses(r,k)).map(k=>PLANTS[k][0]+' '+PLANTS[k][1]+': '+(S.crop[k]||0)+' di '+uses(r,k)+' (orto)')];
+const cost=r=>r.need.filter(k=>!S.inv[k]).reduce((t,k)=>t+ITEMS[k][2],0);
+// stagionali e regali
+const SEASON=()=>['inverno','inverno','primavera','primavera','primavera','estate','estate','estate','autunno','autunno','autunno','inverno'][new Date().getMonth()];
+Object.assign(R,{
+ limone:{lv:1,gift:1,e:'🍋',n:'Spaghetti al limone',q:'Spaghetti, limone dell’orto, burro, sale.',need:['pentola','scolapasta','spaghetti','burro','sale'],crop:['limoni'],pay:18,steps:[['Quando bolle, sala e butta gli spaghetti','Sala e butta',2,'',"boil"],['Manteca con burro e scorza di limone','Manteca',3,'',"butter"],['Impiatta','Impiatta',2,'',"plate"]]},
+ biscotti:{lv:1,season:'inverno',e:'🍪',n:'Biscotti delle feste',q:'Farina, burro, zucchero, uova. Profumo d’inverno.',need:['teglia','mattarello','farina','burro','zucchero','uova'],crop:[],pay:24,steps:[['Impasta la frolla','Impasta',8,'stir','knead'],['Stendi la frolla','Stendi',4,'','roll'],['Inforna con calma','Inforna',1,'','oven']]},
+ verde:{lv:1,season:'primavera',e:'🌿',n:'Frittata al basilico',q:'Uova, basilico fresco, olio, sale.',need:['padella','uova','olio','sale'],crop:['basilico'],pay:14,steps:[['Sbatti le uova','Sbatti',8,'stir','beat'],['Cuoci piano e gira','Versa e gira',3,'','omelet']]},
+ panzanella:{lv:1,season:'estate',e:'🍅',n:'Panzanella',q:'Pane, pomodori, basilico, olio, sale.',need:['padella','pane','olio','sale'],crop:['pomodori','basilico'],pay:14,steps:[['Tosta il pane','Gira',2,'','toast'],['Taglia i pomodori','Taglia',4,'','cutT'],['Condisci tutto','Condisci',3,'','brus']]},
+ vellutata:{lv:1,season:'autunno',e:'🍲',n:'Zuppa di zucchine',q:'Zucchine, aglio, olio, sale.',need:['pentola','aglio','olio','sale'],crop:['zucchine'],pay:16,steps:[['Affetta le zucchine','Affetta',4,'','cutZ'],['Mettile in pentola con l’acqua','Aggiungi',3,'','water'],['Lascia sobbollire','Cuoci',2,'','boil']]}});
+PLANTS.limoni=['🍋','Limoni',1];
+const WHO={ugo:['Signor Ugo','Da giovane facevo il postino: conosco ogni cucina del paese.','#b9bccb','#f2c39b'],bruna:['Bruna la fornaia','Mi alzo alle quattro. Il pane non aspetta, tu invece puoi.','#d9541e','#ffd9b8'],marina:['Marina','Al banco del pesce si ascoltano tutte le ricette del mondo.','#2b1d16','#b97a4f'],polpetta:['Polpetta','Miao. (Traduzione: il mio posto è vicino al forno.)','#f2a23c','#f2a23c'],kiwi:['Kiwi','Ripete sempre «ancora un piatto!»','#3caf4f','#ffd94d']};
+const face=(k,w=70)=>{const x=WHO[k],o='stroke="#23264d" stroke-width="3"';
+ const ears=k=='polpetta'?`<path d="M18 40L20 8L42 24ZM82 40L80 8L58 24Z" fill="${x[3]}" ${o}/>`:k=='kiwi'?`<path d="M50 26Q35 0 60 4Q55 12 62 24Z" fill="${x[2]}" ${o}/>`:`<circle cx="50" cy="44" r="36" fill="${x[2]}" ${o}/>`;
+ return `<svg viewBox="0 0 100 100" width="${w}" style="flex:none" aria-label="${x[0]}">${ears}<circle cx="50" cy="56" r="31" fill="${x[3]}" ${o}/><circle cx="39" cy="53" r="4" fill="#23264d"/><circle cx="61" cy="53" r="4" fill="#23264d"/>${k=='kiwi'?`<path d="M42 62h16L50 76Z" fill="#ff9d3b" ${o}/>`:`<path d="M40 70q10 8 20 0" fill="none" ${o}/>`}</svg>`};
+const STARS=[5,15,50];
+const stars=k=>STARS.filter(n=>(S.made[k]||0)>=n).length;
+const open_=k=>{const r=R[k];return r.lv<=level()&&(!r.gift||S.got.limone)&&(!r.season||(S.got.stagione&&r.season==SEASON()))};
+const qtyNeed=(r,k,q)=>(r.crop.includes(k)?uses(r,k):1)*q;
+const lacks=(r,q)=>[...r.need.filter(k=>TOOLS.includes(k)?!S.inv[k]:(S.inv[k]||0)<q).map(k=>ITEMS[k][0]+' '+ITEMS[k][1]+(TOOLS.includes(k)?'':` ${S.inv[k]||0}/${q}`)),...r.crop.filter(k=>(S.crop[k]||0)<qtyNeed(r,k,q)).map(k=>`${PLANTS[k][0]} ${PLANTS[k][1]} ${S.crop[k]||0}/${qtyNeed(r,k,q)}`)];
+const price=(r,q)=>r.need.reduce((t,k)=>t+(TOOLS.includes(k)?(S.inv[k]?0:ITEMS[k][2]):Math.ceil(Math.max(0,q-(S.inv[k]||0))/(PACK[k]||1))*ITEMS[k][2]),0);
+function newOrder(){const lv=level(),ks=Object.keys(R).filter(open_),items={},first=!S.done&&!S.orders.length;
+ const rnd=a=>a[Math.random()*a.length|0];
+ if(first)items.spaghetti=1;else{const types=1+(lv>1&&Math.random()<.4?1:0);for(let i=0;i<types;i++)items[rnd(ks)]=1+(Math.random()<lv*.2?1:0)}
+ S.seq++;return {id:S.seq,t:1+(S.seq-1)%6,c:S.seq==1?'ugo':rnd(Object.keys(WHO)),items,done:[],tip:0}}
+function fill(){while(S.orders.length<(S.done?3:1))S.orders.push(newOrder())}
+// consegna di un tavolo: paga, mancia e regali
+function serve(o){S.served++;S.visits[o.c]=(S.visits[o.c]||0)+1;
+ let base=0;for(const [k,q] of Object.entries(o.items))base+=R[k].pay*q+stars(k)*3*q;
+ S.coins+=base+o.tip;const gifts=[];
+ if(S.served==2&&!S.got.stagione){S.got.stagione=1;const k=Object.keys(R).find(k=>R[k].season==SEASON());gifts.push(`📜 La ricetta di stagione: ${R[k].n}`)}
+ if(S.served==4&&!S.got.limone){S.got.limone=1;gifts.push('🌰 Semi di limone e la ricetta degli spaghetti al limone')}
+ if(S.served%5==0){const k=Object.keys(ITEMS).filter(k=>!TOOLS.includes(k))[S.served/5%8];S.inv[k]=(S.inv[k]||0)+3;gifts.push(`🎁 3 × ${ITEMS[k][1]}`)}
+ for(const k in o.items)for(const n of STARS)if(S.made[k]>=n&&!S.got[k+n]){S.got[k+n]=o.c;const bonus=n;S.coins+=bonus;gifts.push(`⭐ ${R[k].n}: nuova stella! Un ricordo da ${WHO[o.c][0]} e ${bonus} 🪙`)}
+ S.bill={c:o.c,t:o.t,pay:base,tip:o.tip,gifts};S.orders=S.orders.filter(x=>x.id!=o.id);S.view='servizio'}
+const KEY='rosmarino-v1';
+const fresh=()=>({view:'title',name:'',look:{skin:1,style:0,hair:1,top:0,tc:1,bot:0,bc:4,hat:0,hc:8,ap:0},coins:30,inv:{},pots:[{s:0},{s:0},{s:0},{s:0},{s:0}],crop:{},rec:'spaghetti',won:0,v2:0,orders:[],seq:0,served:0,made:{},got:{},visits:{},qty:1,oid:0,bill:null,tro:{},t0:0,flash:0,snail:0,done:0,stains:0,step:0,n:0});
+let S=Object.assign(fresh(),{v2:1}),shop='ali',msg='';
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d)S=Object.assign(fresh(),d);while(S.pots.length<5)S.pots.push({s:0});if(!S.v2){S.v2=1;for(const k of ['pomodori','fragole'])if(S.crop[k])S.crop[k]*=YIELD[k]}if(S.view=='cucina'){S.view='trattoria';S.step=S.n=0}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function avatar(w){
+ const L=S.look,sk=SKIN[L.skin],h=HAIR[L.hair],t=COL[L.tc],b=COL[L.bc],hc=COL[L.hc],ap=COL[L.ap];
+ const O='stroke="#23264d" stroke-width="4" stroke-linejoin="round"';
+ const back=[``,`<path d="M42 70Q30 150 62 140H138Q170 150 158 70Z" fill="${h}" ${O}/>`,[[45,70],[50,42],[155,70],[150,42],[42,98],[158,98]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="21" fill="${h}" ${O}/>`).join(''),`<circle cx="160" cy="55" r="24" fill="${h}" ${O}/>`][L.style];
+ const legs=[ // pantaloni, gonna, salopette
+  `<path d="M72 188H128L126 238H105L100 210L95 238H74Z" fill="${b}" ${O}/>`,
+  `<path d="M80 215V238H92V215M108 215V238H120V215" fill="${sk}" ${O}/><path d="M74 186H126L142 222H58Z" fill="${b}" ${O}/>`,
+  `<path d="M72 170H128L126 238H105L100 215L95 238H74Z" fill="${b}" ${O}/>`][L.bot];
+ const top=[`<path d="M72 130H128L148 160L134 170L126 158V190H74V158L66 170L52 160Z" fill="${t}" ${O}/>`,
+  `<path d="M72 130H128L150 178L134 184L126 160V190H74V160L66 184L50 178Z" fill="${t}" ${O}/><path d="M86 130L100 148L114 130" fill="#fff" ${O}/>`,
+  `<path d="M70 130H130L154 180L136 188L128 166V192H72V166L64 188L46 180Z" fill="${t}" ${O}/><path d="M78 130Q100 156 122 130" fill="none" ${O}/>`][L.top];
+ const hat=[`<path d="M66 45Q40 40 55 18Q65 4 82 14Q100-6 118 14Q135 4 145 18Q160 40 134 45V60H66Z" fill="${hc}" ${O}/>`,
+  `<path d="M50 62Q55 20 100 20T150 62Q100 40 50 62Z" fill="${hc}" ${O}/><path d="M148 56L172 48L164 70Z" fill="${hc}" ${O}/>`,``][L.hat];
+ return `<svg viewBox="0 -4 200 250" width="${w}" style="display:block;margin:auto" aria-label="Il tuo personaggio">${back}${legs}${top}
+ <path d="M82 145H118L126 208H74Z" fill="${ap}" ${O}/>${Array.from({length:Math.min(S.stains,6)},(_,i)=>`<circle cx="${[90,112,100,85,114,98][i]}" cy="${[165,180,196,190,158,175][i]}" r="${4+i%3}" fill="#c8321f"/>`).join('')}
+ <circle cx="100" cy="82" r="52" fill="${sk}" ${O}/>
+ <path d="M48 82Q45 32 100 32T152 82Q135 52 112 56Q90 74 48 82Z" fill="${h}" ${O}/>
+ <circle cx="80" cy="90" r="7" fill="#23264d"/><circle cx="120" cy="90" r="7" fill="#23264d"/><circle cx="82" cy="88" r="2.5" fill="#fff"/><circle cx="122" cy="88" r="2.5" fill="#fff"/>
+ <circle cx="68" cy="106" r="8" fill="#ff7a8a" opacity=".5"/><circle cx="132" cy="106" r="8" fill="#ff7a8a" opacity=".5"/><path d="M88 108Q100 120 112 108" fill="none" ${O} stroke-linecap="round"/>${hat}</svg>`}
+
+const nonna=(t)=>`<div class="card"><div class="item"><svg viewBox="0 0 100 100" width="76" style="flex:none"><g stroke="#23264d" stroke-width="3"><circle cx="50" cy="20" r="17" fill="#d5d7e3"/><circle cx="50" cy="55" r="36" fill="#d5d7e3"/><circle cx="50" cy="60" r="29" fill="#f2c39b"/><circle cx="38" cy="58" r="9" fill="none"/><circle cx="62" cy="58" r="9" fill="none"/><path d="M47 58h6M40 75q10 9 20 0" fill="none"/></g><circle cx="38" cy="58" r="3" fill="#23264d"/><circle cx="62" cy="58" r="3" fill="#23264d"/></svg><div><b>Nonna Regina</b><br>${t}</div></div></div>`;
+
+const opt=(label,key,names)=>`<p><b>${label}</b></p><div class="row">${names.map((n,i)=>`<button class="${S.look[key]==i?'on':''}" data-a="look" data-k="${key}" data-v="${i}">${n}</button>`).join('')}</div>`;
+const sw=(key,list,label)=>`<div class="row">${list.map((c,i)=>`<button class="sw ${S.look[key]==i?'on':''}" style="background:${c}" data-a="look" data-k="${key}" data-v="${i}" aria-label="${label} ${i+1}"></button>`).join('')}</div>`;
+
+const V={
+title:()=>`<h1>Rosmarino</h1><h2>Cucina con calma</h2>${avatar(180)}<p class="card">Hai appena finito la scuola. La trattoria del paese cerca un aiuto cuoco… cioè te!</p>
+ <button class="go" data-a="go" data-v="${S.name?'trattoria':'crea'}">${S.name?'Continua':'Gioca'}</button><p style="text-align:center"><a href="https://lab.maramelchiori.it/">Torna al Lab</a></p>`,
+crea:()=>`<h2>Chi sei?</h2><div class="card">${avatar(150)}<input id="name" maxlength="14" placeholder="Il tuo nome" value="${esc(S.name)}">
+ <p><b>Pelle</b></p>${sw('skin',SKIN,'Pelle')}
+ ${opt('Capelli','style',['Corti','Lunghi','Ricci','Coda'])}${sw('hair',HAIR,'Capelli')}
+ ${opt('Sopra','top',['Maglietta','Camicia','Felpa'])}${sw('tc',COL,'Sopra')}
+ ${opt('Sotto','bot',['Pantaloni','Gonna','Salopette'])}${sw('bc',COL,'Sotto')}
+ ${opt('Cappello','hat',['Da chef','Bandana','Niente'])}${sw('hc',COL,'Cappello')}
+ <p><b>Grembiule</b></p>${sw('ap',COL,'Grembiule')}
+ <button class="go" data-a="start">Pronti, si cucina!</button></div>`,
+trattoria:()=>{const lv=level(),next=LV[lv];return `<h2>La trattoria</h2>
+ <div class="card"><div class="item">${avatar(64)}<b>⭐ ${LV[lv-1][0]}<br><small>${next?`Ancora ${next[1]-S.done} piatti per diventare ${next[0]}`:'Il menù è tuo!'}</small></b><button data-a="go" data-v="armadio">👕 Cambia</button></div></div>
+ ${S.done?'':nonna(`Ciao, ${esc(S.name)}! Qui non corre nessuno. Ecco la prima comanda. Ti ho lasciato 30 monete.`)}
+ ${S.orders.map(o=>`<div class="card" style="background:#fff8d9"><div class="item">${face(o.c,52)}<b>Tavolo ${o.t}<br><small>${WHO[o.c][0]}</small></b>${S.done?`<button data-a="skip" data-v="${o.id}">Passo</button>`:''}</div>
+ ${Object.entries(o.items).map(([k,q])=>{const r=R[k];if(o.done.includes(k))return `<p>✅ ${q} × ${r.n}</p>`;const m=lacks(r,q);
+  return `<div class="item"><span class="ic">${r.e}</span><b>${q} × ${r.n}${m.length?`<br><small style="font-weight:400">Ti manca: ${m.join(', ')}</small>`:''}</b><button data-a="cook" data-v="${o.id}:${k}" ${m.length?'disabled':''}>Cucina</button></div>`}).join('')}</div>`).join('')}`},
+servizio:()=>{const b=S.bill;return `<h2>Tavolo ${b.t} servito!</h2><div class="card" style="text-align:center">${face(b.c,130)}<p><b>${WHO[b.c][0]}</b> ringrazia di cuore.</p><p>Conto: <b>${b.pay} 🪙</b>${b.tip?`<br>Mancia per il tocco d’orto: <b>${b.tip} 🪙</b>`:''}</p></div>${b.gifts.map(g=>`<div class="card">${g}</div>`).join('')}<button class="go" data-a="go" data-v="trattoria">Torna alle comande</button>`},
+collezione:()=>`<h2>La collezione</h2><div class="card"><b>Traguardi ${Object.keys(S.tro).length} / ${TRO.length}</b>${TRO.map(t=>`<div class="item"><span class="ic">${S.tro[t[0]]?t[1]:'🔒'}</span><b>${t[2]}<br><small style="font-weight:400">${t[3]}</small></b></div>`).join('')}</div><div class="card"><b>I tuoi piatti</b><p><small>Stelle a 5, 15 e 50 porzioni. Ogni stella vale +3 🪙 a porzione.</small></p>${Object.entries(R).map(([k,r])=>{const n=S.made[k]||0,known=n||open_(k),next=STARS.find(x=>n<x);
+ return `<div class="item"><span class="ic">${known?r.e:'❔'}</span><b>${known?r.n:r.season?'Ricetta di '+r.season:'Ricetta segreta'}<br><small>${'⭐'.repeat(stars(k))} ${n}${next?' / '+next:''}</small></b></div>`}).join('')}</div>
+ <div class="card"><b>I clienti</b>${Object.keys(WHO).map(k=>{const v=S.visits[k]||0;return `<div class="item">${v?face(k,52):'<span class="ic">❔</span>'}<b>${v?WHO[k][0]:'Non ancora conosciuto'}<br><small style="font-weight:400">${v>=3?WHO[k][1]:v?`Visite: ${v}. A 3 ti racconta qualcosa`:''}</small></b></div>`}).join('')}</div>
+ <div class="card"><b>I ricordi</b>${Object.entries(S.got).filter(([k,v])=>WHO[v]).map(([k,v])=>`<p>⭐ ${R[k.replace(/\d+$/,'')].n}, ${k.match(/\d+$/)[0]} porzioni: dono di ${WHO[v][0]}</p>`).join('')||'<p>Ancora nessuno.</p>'}</div>
+ <h2>Il ricettario</h2>${PAGES.map((p,i)=>`<div class="card">${S.done>=[1,3,7][i]?`📖 <b>${p[0]}</b><p>${p[1]}</p>`:`❔ Pagina mancante: ${[1,3,7][i]} piatti serviti`}</div>`).join('')}`,
+orto:()=>`<h2>L’orto</h2><p style="text-align:center">Niente fretta: le piante ti aspettano.</p><div class="pots">${Object.entries(PLANTS).map(([k,x],i)=>{const p=S.pots[i];if(x[2]>level()||(i==4&&!S.got.limone))return `<div class="card pot"><b>${x[1]}</b><div class="big">🔒</div><p>${i==4?'Semi in regalo':'Da '+LV[x[2]-1][0]}</p></div>`;
+ return `<div class="card pot"><b>${x[1]}</b><div class="big">${['🟫','🌰','🌱',x[0]][p.s]}</div><button data-a="pot" data-v="${i}">${['Semina','Annaffia','Annaffia','Raccogli'][p.s]}</button><p>In dispensa: ${S.crop[k]||0}</p></div>`}).join('')}</div>`,
+spesa:()=>`<h2>Le botteghe</h2><div class="row">${[['ali','🛒 Alimentari'],['for','🥖 Forno'],['cas','🏠 Casalinghi']].map(s=>`<button class="${shop==s[0]?'on':''}" data-a="shop" data-v="${s[0]}">${s[1]}</button>`).join('')}</div>
+ <div class="card">${Object.entries(ITEMS).filter(([k,x])=>x[3]==shop&&Object.values(R).some(r=>Object.keys(R).some(j=>R[j]===r&&open_(j))&&r.need.includes(k))).map(([k,x])=>`<div class="item"><span class="ic">${x[0]}</span><b>${x[1]}${PACK[k]?` <small>(${PACK[k]} dosi)</small>`:''}${x[3]!='cas'?`<br><small>Ne hai ${S.inv[k]||0}</small>`:''}</b><button data-a="buy" data-v="${k}" ${(x[3]=='cas'&&S.inv[k])||S.coins<x[2]?'disabled':''}>${x[3]=='cas'&&S.inv[k]?'✓ Preso':x[2]+' 🪙'}</button></div>`).join('')}</div>`,
+dispensa:()=>{const row=(e,n,q)=>`<div class="item"><span class="ic">${e}</span><b>${n}</b><span>${q}</span></div>`;
+ const ing=Object.entries(ITEMS).filter(([k])=>!TOOLS.includes(k)&&S.inv[k]).map(([k,x])=>row(x[0],x[1],'× '+S.inv[k]));
+ const orto=Object.entries(PLANTS).filter(([k])=>S.crop[k]).map(([k,x])=>row(x[0],x[1],'× '+S.crop[k]));
+ const att=TOOLS.filter(k=>S.inv[k]).map(k=>row(ITEMS[k][0],ITEMS[k][1],'✓'));
+ return `<h2>La dispensa</h2>${[['Dalle botteghe',ing],['Dall’orto',orto],['Utensili',att]].map(([t,l])=>`<div class="card"><b>${t}</b>${l.join('')||'<p>Ancora niente qui.</p>'}</div>`).join('')}`},
+armadio:()=>V.crea().replace('Chi sei?','Armadietto').replace('Pronti, si cucina!','Fatto'),
+cucina:()=>{const r=R[S.rec],s=r.steps[S.step];if(!s)return `<h2>Buon appetito!</h2><div class="card" style="text-align:center"><div class="big">${r.e}</div><p><b>${S.qty} × ${r.n}</b> pronto!</p><p>Manca ancora qualcosa per questo tavolo.</p></div>${nonna('Semplice e fatto bene. Così si fa.')}<button class="go" data-a="go" data-v="trattoria">Torna alle comande</button>`;
+ return `<p style="text-align:center">${S.qty} × ${r.n}</p><h2>Passo ${S.step+1} di ${r.steps.length}</h2><div class="card" style="text-align:center"><p><b>${s[0]}</b>${s[3]=='stir'?'<br>Gira il dito in cerchio, o tocca':''}</p><div id="pan">${scene(s[4],S.n,s[2])}</div>
+ <div class="bar"><i style="width:${S.n/s[2]*100}%"></i></div>
+ ${S.n<s[2]?`<button class="go" data-a="tap">${s[1]}</button>`:`<button class="go" data-a="next">Avanti</button>`}</div>`}
+};
+
+// scene dei passaggi
+function scene(t,n,m){
+ const O='stroke="#23264d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+ const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,E=(x,y,a,b,f)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"/>`;
+ const G=(cl,h)=>`<g class="${n?cl:''}">${h}</g>`,many=(k,f)=>Array.from({length:k},(_,i)=>f(i,i==k-1)).join('');
+ const steam=`<g class="steam" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M110 60q-14-16 0-32M150 55q-14-16 0-32M190 60q-14-16 0-32"/></g>`;
+ const flame=P('M110 232q-10-20 12-28q0 16 12 14q4-18 20-22q-4 20 14 20q10-4 8-16q26 16 10 32z','#ff8a26');
+ const pot=(inner)=>P('M62 108h176v82q0 24-28 24H90q-28 0-28-24z','#ee3b2b')+E(150,108,88,24,'#b9bccb')+E(150,110,74,17,'#8fd3f4')+inner+P('M62 130H36M238 130h26','none');
+ const pan=(inner)=>P('M225 120l62-34','none','stroke-width="16"')+E(135,135,112,82,'#5b5f78')+E(135,135,94,66,'#3b3f5c')+inner;
+ const board=P('M20 70h260q10 0 10 10v120q0 10-10 10H20q-10 0-10-10V80q0-10 10-10z','#e3a866');
+ const knife=x=>G('chop',P(`M${x} 30h24v100l-24 -20z`,'#dfe3ee')+P(`M${x+2} 4h20v30h-20z`,'#7a4a2b'));
+ const bread=(x,y,f)=>P(`M${x} ${y+60}v-35q-12-30 35-30t35 30v35z`,f);
+ const straw=(x,y)=>P(`M${x} ${y+16}q-20-14-15-27q8-6 15 0q7-6 15 0q5 13-15 27`,'#ee3b2b')+P(`M${x-9} ${y-12}l9 5 9-5-9-3z`,'#2fa34a');
+ let h='';
+ if(t=='water')h=pot('')+(n>0&&n<3?G('drop',P('M140 20q22 30 0 42q-22-12 0-42','#5ab8f0')+C(160,80,9,'#5ab8f0')):'')+(n>=3?flame+steam:'');
+ if(t=='boil')h=flame+pot((n>0?G('drop',many(8,i=>C(95+i*15,106+i%3*5,3,'#fff'))):'')+(n>1?G('drop',P('M115 40l22 74M132 36l14 80M150 34l4 82M168 38l-10 76M184 44l-20 70','none','stroke="#ffc72c" stroke-width="6"')):''))+steam;
+ if(t=='garlic')h=pan((n>0?E(135,135,70,44,'#d9c43a'):'')+(n>1?G('drop',[[105,125],[160,150],[145,115]].map(a=>E(a[0],a[1],16,12,'#fbf4e6')).join('')):''));
+ if(t=='cutT')h=board+many(4-n,i=>C(70+i*55,140,28,'#ee3b2b')+P(`M${62+i*55} 112l8 8 8-8`,'none','stroke="#2fa34a"'))+many(n,(i,last)=>G(last?'drop':'',C(60+i*55,185,17,'#ff6a55')+C(56+i*55,182,4,'#ffd96a')+C(65+i*55,190,4,'#ffd96a')))+(n<m?knife(58+(3-n)*55):'');
+ if(t=='cutZ')h=board+P(`M30 118h${200-n*42}q22 0 22 22t-22 22H30q-14-22 0-44z`,'#2fa34a')+many(n,(i,last)=>G(last?'drop':'',C(250-i*44,190,18,'#2fa34a')+C(250-i*44,190,11,'#e4f5b0')))+(n<m?knife(220-n*42):'');
+ if(t=='cutP')h=board+E(100-n*8,135,75-n*14,45,'#ffd96a')+many(n,(i,last)=>G(last?'drop':'',P(`M${165+i*28} 95q22 22 0 44t0 44`,'none','stroke="#23264d" stroke-width="20"')+P(`M${165+i*28} 95q22 22 0 44t0 44`,'none','stroke="#ffd96a" stroke-width="12"')))+(n<m?knife(150-n*16):'');
+ if(t=='sauce'||t=='beat'){const sauce=t=='sauce',body=sauce?E(135,135,82,56,'#e0452f')+many(6,i=>C(100+(i*47+n*29)%80,115+(i*31+n*17)%42,9,'#ff7a5c')):E(135,135,82,56,'#ffc72c')+(n<4?C(115,130,18-n*4,'#fff')+C(160,145,18-n*4,'#fff'):'')+P(`M80 135q55 ${n*6-30} 110 0`,'none','stroke="#fff3b0"');
+  h=(sauce?pan(body):E(135,135,108,80,'#3b82d6')+E(135,135,92,64,'#e8f2ff')+body)+`<g id="spoon" transform="rotate(${n*45} 135 135)">`+P('M165 135h105','none','stroke="#23264d" stroke-width="18"')+P('M165 135h105','none','stroke="#d99a5b" stroke-width="10"')+E(160,135,22,16,'#d99a5b')+`</g>`}
+ if(t=='drain')h=(n>0?G('drop',many(9,i=>P(`M${85+i*14} 105q20-30 34 0`,'none','stroke="#ffc72c" stroke-width="7"'))):'')+P('M55 105h190q-10 100-95 100T55 105z','#b9bccb')+many(10,i=>C(90+i%5*30,135+(i>4?30:0),6,'#23264d'))+(n>1?many(5,i=>P(`M${100+i*25} 205v28`,'none','stroke="#5ab8f0"'))+steam:'');
+ if(t=='butter')h=pan((n>0?G('drop',many(7,i=>P(`M${75+i*6} ${105+i*10}q30-18 55 0t55 0`,'none','stroke="#ffd96a" stroke-width="8"'))):'')+(n>2?G('drop',P('M118 120h34v24h-34z','#ffd94d')):''))+(n>1?steam:'');
+ if(t=='plate')h=E(150,140,128,82,'#fff')+E(150,140,92,58,'#eef0f7')+(n>0?G('drop',E(150,140,70,42,'#ffc72c')+many(5,i=>P(`M${90+i*8} ${125+i*9}q55-30 105 0`,'none','stroke="#d99a1b"'))+E(150,130,34,18,'#ee3b2b')):'')+(n>1?G('drop',E(140,118,20,10,'#3caf4f')+E(170,122,18,9,'#3caf4f')):'');
+ if(t=='toast'){const f=['#f8dfa8','#e8b45c','#c9853a'][n];h=pan(G('wob',bread(65,90,f)+bread(140,110,f)))+(n?steam:'')}
+ if(t=='rub')h=board+bread(65,100,'#d99a45')+bread(165,100,'#d99a45')+G('wob',P(`M${90+(n%4)*45} 70q4 14 20 24q10 32-22 32t-22-32q18-10 24-24`,'#fbf4e6'));
+ if(t=='brus')h=E(150,150,132,75,'#fff')+bread(65,100,'#d99a45')+bread(165,100,'#d99a45')+(n>0?G('drop',many(14,i=>C(75+(i%7)*9+(i>6?100:0),130+i*13%28,3,'#fff'))):'')+(n>1?G('drop',many(8,i=>C(80+i%4*18+(i>3?100:0),135+i%2*14,9,'#ee3b2b'))):'')+(n>2?G('drop',E(100,128,16,8,'#3caf4f')+E(200,128,16,8,'#3caf4f')):'');
+ if(t=='zpan')h=pan((n>0?E(135,135,70,44,'#d9c43a'):'')+(n>1?G('drop',many(6,i=>C(95+i%3*40,115+(i>2?38:0),17,'#2fa34a')+C(95+i%3*40,115+(i>2?38:0),10,'#e4f5b0'))):''))+(n>1?steam:'');
+ if(t=='omelet')h=pan((n>0?G(n==1?'drop':'',E(135,135,82,56,n>2?'#e89a2c':'#ffc72c')):'')+(n>1?many(5,i=>C(90+i*24,118+i%2*32,10,'#2fa34a')):''))+(n>1?steam:'');
+ if(t=='flour')h=board+(n>0?G('drop',P('M55 190q40-110 95-110t95 110z','#fff8ea')):'')+(n>1?G('drop',E(150,135,40,24,'#fff')+C(150,135,15,'#ffa91f')):'');
+ if(t=='knead')h=board+G('wob',E(150,145,n%2?100:75,n%2?45:62,'#ffd96a')+(n<5?C(120,130,7,'#fff')+C(180,160,9,'#fff'):''))+E(60,85+(n%2)*25,28,20,'#f2c39b')+E(240,110-(n%2)*25,28,20,'#f2c39b');
+ if(t=='roll'){const y=n%2?170:105;h=board+E(150,140,55+n*(70/m),32+n*(30/m),'#ffd96a')+G('wob',P(`M50 ${y}h200`,'none','stroke="#23264d" stroke-width="42"')+P(`M50 ${y}h200`,'none','stroke="#d99a5b" stroke-width="34"')+P(`M20 ${y}h28M252 ${y}h28`,'none','stroke="#7a4a2b" stroke-width="14"'))}
+ if(t=='oven')h=P('M45 25h210v195H45z','#b9bccb')+P('M70 80h160v115H70z',n?'#ff9d3b':'#5b5f78')+C(90,52,11,'#ee3b2b')+C(130,52,11,'#fff')+E(150,150,62,22,n?'#c9853a':'#ffd96a')+E(150,146,48,14,'#ffd96a')+(n?steam:'');
+ if(t=='tart')h=E(150,135,132,90,'#c9853a')+E(150,135,108,70,'#ffe29a')+many(n,(i,last)=>{const a=[[105,115],[195,115],[105,165],[195,165],[150,138]][i];return G(last?'drop':'',straw(a[0],a[1]))});
+ return `<svg viewBox="0 0 300 240" ${O} role="img" aria-label="Disegno del passaggio">${h}</svg>`}
+
+// disegni al posto delle emoji
+const O='stroke="#23264d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const p=(d,f)=>`<path d="${d}" fill="${f}"/>`,c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const leaf=p('M20 36Q4 30 8 14Q22 16 20 36Q18 12 32 6Q40 24 20 36','#3caf4f');
+const ART={
+'🍅':c(20,23,14,'#ee3b2b')+p('M20 11l-8-2 5 6-2 4 5-4 6 4-2-5 5-4-7 1-1-6z','#2fa34a'),
+'🌿':leaf,'🌱':p('M20 36V22Q8 24 8 12Q20 12 20 22Q20 10 33 10Q32 22 20 22','#7ed34f'),
+'🌰':p('M4 30Q20 18 36 30V36H4Z','#9a6338')+c(20,22,4,'#e8ae80'),'🟫':p('M4 30Q20 22 36 30V36H4Z','#9a6338'),
+'🥒':p('M6 30Q4 24 26 8Q34 4 35 11Q28 30 11 35Z','#2fa34a'),
+'🍓':p('M20 37Q4 24 7 13Q13 8 20 12Q27 8 33 13Q36 24 20 37','#ee3b2b')+p('M12 10L20 13L28 10L24 5L20 9L16 5Z','#2fa34a'),
+'🍝':p('M4 24H36Q32 36 20 36T4 24','#fff')+p('M8 24Q10 8 20 10T32 24Z','#ffc72c')+c(20,15,6,'#ee3b2b'),
+'🍜':p('M4 22H36Q32 36 20 36T4 22','#3b82d6')+p('M8 22Q8 10 16 16Q20 4 26 16Q34 10 32 22Z','#ffd96a'),
+'🥖':p('M5 32Q2 26 26 8Q36 3 36 12Q18 38 8 36Z','#e8a94f')+p('M13 25l5 4M20 19l5 4M27 13l5 4','none'),
+'🧄':p('M20 6Q22 14 32 20Q38 34 20 35Q2 34 8 20Q18 14 20 6','#fbf4e6')+p('M20 16Q14 26 20 35Q26 26 20 16','none'),
+'🫒':p('M16 4H24V12L29 18V36H11V18L16 12Z','#9fb83b')+p('M11 22H29V30H11Z','#fff'),
+'🧂':p('M11 14H29L31 36H9Z','#fff')+p('M12 14Q12 4 20 4T28 14Z','#b9bccb'),
+'🥚':p('M20 5Q33 12 32 25Q30 36 20 36T8 25Q7 12 20 5','#ffe9c7'),
+'🌾':p('M9 10H31L35 36H5Z','#fbf4e6')+p('M9 10L13 4L20 9L27 4L31 10Z','#e8d9b8')+c(20,24,6,'#ffc72c'),
+'🧈':p('M5 16L13 10H36V26L28 32H5Z','#ffd94d')+p('M5 16H28V32M28 16L36 10','none'),
+'🍬':p('M9 8H31V36H9Z','#ff8fb1')+p('M9 8L14 3H26L31 8Z','#fff')+c(20,23,6,'#fff'),
+'🍲':p('M6 16H34V30Q34 36 26 36H14Q6 36 6 30Z','#ee3b2b')+p('M3 16H37M16 10H24','none'),
+'🍳':c(17,22,14,'#5b5f78')+c(17,22,7,'#ffc72c')+p('M30 16L38 9','none'),
+'🥣':p('M5 16H35Q33 34 20 34T5 16','#b9bccb')+c(14,23,1.5,'#23264d')+c(20,27,1.5,'#23264d')+c(26,23,1.5,'#23264d'),
+'🪵':p('M9 27L27 9Q33 6 34 13L16 31Q9 34 9 27','#d99a5b')+p('M9 31L3 37M31 9L37 3','none'),
+'🥧':p('M4 20Q20 6 36 20L31 34H9Z','#e8a94f')+c(14,19,4,'#ee3b2b')+c(25,18,4,'#ee3b2b'),
+'💧':p('M20 5Q33 23 31 28Q29 36 20 36T9 28Q7 23 20 5','#5ab8f0'),
+'🔥':p('M20 4Q22 14 29 18Q35 36 20 36Q5 36 11 20Q15 22 16 24Q14 12 20 4','#ff8a26')+p('M20 22Q29 34 20 34T20 22','#ffc72c'),
+'🥄':p('M22 20L34 36','none')+`<ellipse cx="15" cy="12" rx="8" ry="10" fill="#d99a5b" transform="rotate(-35 15 12)"/>`,
+'🍋':p('M5 22Q10 8 22 9Q32 8 36 18Q32 33 19 32Q9 33 5 22','#ffd94d'),
+'🍪':c(20,21,15,'#d99a45')+c(14,17,2.5,'#7a4a2b')+c(25,19,2.5,'#7a4a2b')+c(19,27,2.5,'#7a4a2b'),
+'🪙':c(20,20,15,'#ffc72c')+c(20,20,8,'#ffe27a')};
+const ART_RE=new RegExp(Object.keys(ART).join('|'),'gu');
+const draw=h=>h.replace(ART_RE,e=>`<svg viewBox="0 0 40 40" width="1.35em" height="1.35em" style="vertical-align:-.3em" ${O} aria-hidden="true">${ART[e]}</svg>`);
+
+const TRO=[
+ ['c1','🎉','Primo cliente','Servi il primo tavolo',()=>S.served>=1],['c10','🤝','Di casa','Servi 10 tavoli',()=>S.served>=10],['c100','👑','Tutto il paese','Servi 100 tavoli',()=>S.served>=100],
+ ['p1','🍽️','Primo piatto','Prepara il primo piatto',()=>S.done>=1],['p10','🥄','Mano calda','Prepara 10 piatti',()=>S.done>=10],['p100','🏅','Cento di questi piatti','Prepara 100 piatti',()=>S.done>=100],
+ ['fast','⚡','Fulmine ai fornelli','Finisci una ricetta in meno di 20 secondi',()=>S.flash],['slow','🐌','Lumaca felice','Prenditi più di 2 minuti per una ricetta',()=>S.snail]];
+function render(){
+ const fresh_=TRO.filter(t=>!S.tro[t[0]]&&t[4]());
+ for(const t of fresh_)S.tro[t[0]]=1;
+ if(fresh_.length)msg=(msg?msg+'<br>':'')+fresh_.map(t=>`${t[1]} Traguardo: <b>${t[2]}</b>`).join('<br>');
+ const inside=!['title','crea'].includes(S.view);
+ if(inside)fill();
+ // Nonna presta le monete mancanti, così non si resta mai bloccati
+ if(!['title','crea','cucina','servizio'].includes(S.view)){const low=Math.min(...S.orders.flatMap(o=>Object.entries(o.items).filter(([k])=>!o.done.includes(k)).map(([k,q])=>price(R[k],q))));if(S.coins<low){S.coins=low;msg='Nonna Regina ti presta qualche monetina ❤️'}}
+ $('#app').innerHTML=draw((inside?`<div class="top"><span class="pill">${esc(S.name)}</span><span class="pill">🪙 ${S.coins}</span></div>`:'')+
+  V[S.view]()+(msg?`<p class="card" role="status" style="text-align:center">${msg}</p>`:'')+
+  (inside&&S.view!='cucina'?`<nav>${[['trattoria','🍽️','Trattoria'],['orto','🌱','Orto'],['spesa','🧺','Spesa'],['dispensa','📦','Dispensa'],['collezione','🏆','Collezione']].map(n=>`<button class="${S.view==n[0]?'on':''}" data-a="go" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join('')}</nav>`:''));
+ save()}
+
+const stirring=()=>S.view=='cucina'&&R[S.rec].steps[S.step]?.[3]=='stir';
+function tap(){const s=R[S.rec].steps[S.step];if(!s||S.n>=s[2])return;S.n++;render()}
+function act(a,v,k){
+ msg='';
+ if(a=='go'){S.view=v;scrollTo(0,0)}
+ if(a=='look')S.look[k]=+v;
+ if(a=='start'){S.name=S.name.trim()||'Chef';S.view='trattoria';scrollTo(0,0)}
+ if(a=='shop')shop=v;
+ if(a=='buy'){const x=ITEMS[v];if(!(TOOLS.includes(v)&&S.inv[v])&&S.coins>=x[2]){S.coins-=x[2];S.inv[v]=(S.inv[v]||0)+(PACK[v]||1);msg=`${x[1]} in dispensa!`}}
+ if(a=='pot'){const p=S.pots[v],key=Object.keys(PLANTS)[v];
+  if(p.s<3){p.s++;msg=['','Seme nella terra!','Spunta un germoglio 🌱','Pronto da raccogliere!'][p.s]}
+  else{p.s=0;S.crop[key]=(S.crop[key]||0)+YIELD[key];msg=`Raccolto: +${YIELD[key]} ${PLANTS[key][1].toLowerCase()}!`}}
+ if(a=='skip')S.orders=S.orders.filter(o=>o.id!=v);
+ if(a=='cook'){const [id,k]=v.split(':'),o=S.orders.find(o=>o.id==id);if(o&&!lacks(R[k],o.items[k]).length){S.view='cucina';S.rec=k;S.oid=+id;S.qty=o.items[k];S.step=S.n=0;S.t0=Date.now();scrollTo(0,0)}}
+ if(a=='tap')return tap();
+ if(a=='next'){const r=R[S.rec];
+  if(r.steps[S.step][3]=='stir'&&Math.random()<.5){S.stains++;msg='Ops, uno schizzo sul grembiule! 😄'}
+  S.step++;S.n=0;
+  if(S.step==r.steps.length){const lv=level(),q=S.qty,o=S.orders.find(o=>o.id==S.oid);
+   const sec=(Date.now()-S.t0)/1000;if(S.t0&&sec<20)S.flash=1;if(S.t0&&sec>120)S.snail=1;
+   for(const k of r.need.filter(k=>!TOOLS.includes(k)))S.inv[k]-=q;for(const k of r.crop)S.crop[k]-=qtyNeed(r,k,q);
+   S.done+=q;S.made[S.rec]=(S.made[S.rec]||0)+q;
+   if(o){o.done.push(S.rec);if(r.crop.length&&S.crop[r.crop[0]]>0){S.crop[r.crop[0]]--;o.tip+=2*q}
+    if(Object.keys(o.items).every(k=>o.done.includes(k))){serve(o);scrollTo(0,0)}}
+   if(level()>lv)msg=`Nuovo livello: ${LV[level()-1][0]}! Nuove ricette ti aspettano.`}}
+ render()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.v,b.dataset.k);else if(e.target.closest('#pan')&&!stirring())tap()});
+document.addEventListener('input',e=>{if(e.target.id=='name'){S.name=e.target.value;save()}});
+let ang=null,acc=0;
+document.addEventListener('pointerdown',e=>{if(stirring()&&e.target.closest('#pan')){ang=null;acc=0;tap()}});
+document.addEventListener('pointermove',e=>{const p=e.target.closest?.('#pan')&&$('#pan');if(!stirring()||!p||!(e.buttons||e.pointerType=='touch'))return;
+ const r=p.getBoundingClientRect(),a=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);
+ if(ang!==null){let d=Math.abs(a-ang);if(d>Math.PI)d=2*Math.PI-d;acc+=d;
+  const sp=$('#spoon');if(sp)sp.setAttribute('transform',`rotate(${a*180/Math.PI} 135 135)`);
+  if(acc>1.5&&S.n<8){acc=0;S.n++;const bar=$('.bar i');bar.style.width=S.n/8*100+'%';save();if(S.n==8)render()}}
+ ang=a});
+render();
+</script>
+</body>
+</html>
