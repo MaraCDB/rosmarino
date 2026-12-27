@@ -91,3 +91,56 @@ test('drawings on the same page never share an id', () => {
   const ids = everyDrawing.flatMap((drawing) => [...drawing.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]));
   assert.equal(new Set(ids).size, ids.length);
 });
+
+const [portraitDining, portraitGarden] = places;
+const [landscapeDining, landscapeGarden] = places.slice(places.length / 2);
+const numbers = (match) => match.slice(1).map(Number);
+const plantAreas = (garden) => [...garden.matchAll(/translate\(([\d.]+) ([\d.]+)\)"><g role="button"[^>]*data-action="plant"[^>]*><rect data-hit="" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)]
+  .map(numbers).map(([x, y, left, top, width, height]) => ({ left: x + left, top: y + top, right: x + left + width, bottom: y + top + height, soil: y }));
+const overlap = (one, other) => one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
+
+test('the whole player fits inside the dining room', () => {
+  const [halfWidth] = numbers(player(LOOK).match(/viewBox="-(\d+)/));
+  [[portraitDining, 390], [landscapeDining, 600]].forEach(([dining, sceneWidth]) => {
+    const [x, scale] = numbers(dining.match(/data-action="player"[\s\S]*?<g transform="translate\(([\d.]+) [\d.]+\) scale\(([\d.]+)\)"/));
+    assert.ok(x + halfWidth * scale <= sceneWidth, `player ends at ${x + halfWidth * scale} of ${sceneWidth}`);
+  });
+});
+
+test('plants never touch another planter at any stage', () => {
+  [portraitGarden, landscapeGarden].map(plantAreas).forEach((areas) => {
+    assert.equal(areas.length, 5);
+    areas.forEach((area, index) => areas.slice(index + 1).forEach((other) => assert.ok(!overlap(area, other))));
+  });
+  const areas = plantAreas(portraitGarden);
+  STAGES.forEach((stage) => {
+    const garden = gardenPlace({ plots: PLOTS.map((plot) => ({ ...plot, stage, open: true })) });
+    const [scale] = numbers(garden.match(/translate\(0 -5\) scale\(([\d.]+)\)"><g class="sway"/));
+    const crown = Math.min(0, ...[...plantIcon('limoni', stage).matchAll(/cy="([-\d.]+)" rx="[\d.]+" ry="([\d.]+)"/g)].map(numbers).map(([y, radius]) => y - radius));
+    assert.ok(areas[4].soil - 5 + crown * scale > areas[2].bottom, `stage ${stage}`);
+  });
+});
+
+test('the corner tags of a wide phone leave the sun and the windows free', () => {
+  const tags = [{ left: 0, top: 0, right: 115, bottom: 58 }, { left: 464, top: 0, right: 600, bottom: 58 }];
+  const [sunX, sunY] = numbers(landscapeGarden.match(/translate\(([\d.]+) ([\d.]+)\)"><ellipse cx="0" cy="0" rx="40"/));
+  const sun = { left: sunX - 40, top: sunY - 40, right: sunX + 40, bottom: sunY + 40 };
+  const windows = [...landscapeDining.matchAll(/translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"><g transform="translate\(0 0\)"><rect x="-8" y="-8" width="([\d.]+)"/g)]
+    .map(numbers).map(([x, y, scale, width]) => ({ left: x - 14 * scale, top: y - 16 * scale, right: x + (width - 2) * scale, bottom: y + 94 * scale }));
+  assert.equal(windows.length, 2);
+  [sun, ...windows].forEach((shape) => tags.forEach((tag) => assert.ok(!overlap(shape, tag))));
+});
+
+test('garden and shop signs stay readable on the smallest console', () => {
+  const smallestScale = 374 / 600;
+  const garden = gardenPlace({ landscape: true, plots: PLOTS });
+  const shop = shopPlace({ landscape: true, shop: 'for', shelves: [] });
+  const sizes = [garden, shop].flatMap((drawing) => [...drawing.matchAll(/font-size="([\d.]+)"/g)].map(numbers).flat());
+  assert.ok(sizes.length > 0);
+  sizes.forEach((size) => assert.ok(size * smallestScale >= 11, `${size} units`));
+});
+
+test('a sown tomato shows a sprout and a mound, not the grown plant', () => {
+  assert.notEqual(plantIcon('pomodori', 1), plantIcon('pomodori', 2));
+  assert.match(plantIcon('pomodori', 1), /#a9683c/);
+});

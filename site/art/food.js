@@ -76,7 +76,7 @@ const PLANT_DRAWINGS = {
     stem('M-12 2V-28M12 2V-28M0 2V-46') + bush([[-14, -4, 1.1, -74], [14, -4, 1.1, 74], [-12, -18, 1.15, -52], [12, -18, 1.15, 52], [-3, -14, 1, -24], [3, -14, 1, 24], [-3, -34, 1.2, -46], [3, -34, 1.2, 46], [0, -40, 1.3, 0]], '#46b95a'),
   ],
   pomodori: [
-    cane + seedling('#3aa655'),
+    at(-20, 0, cane) + path('M-24 5Q-20-10 0-10T24 5Q0 10-24 5Z', '#a9683c', line(3.6)) + at(0, -8, seedling('#5ccb6c'), 1.15),
     tomatoPlant + blossom(-15, -36, '#ffe27a', 0.9) + blossom(16, -52, '#ffe27a', 0.9),
     tomatoPlant + small('pomodori', -19, -24, 0.72) + small('pomodori', 19, -34, 0.72) + small('pomodori', -15, -54, 0.66) + small('pomodori', 13, -64, 0.6),
   ],

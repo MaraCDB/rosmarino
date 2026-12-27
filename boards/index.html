@@ -37,7 +37,8 @@ figcaption { margin-top: 8px; font-weight: 700; font-size: 14px; }
 .portrait .panel { height: 183px; grid-template-columns: 1fr 1fr; }
 .landscape .panel { width: 200px; }
 .panel span { display: grid; place-items: center; min-height: 46px; border: 3px solid var(--ink); border-radius: 16px; background: var(--sun); font-weight: 800; }
-.panel span + span { background: var(--cream); }
+.panel .speech { position: static; }
+.panel span ~ span { background: var(--cream); }
 [role="button"] { cursor: pointer; outline: none; }
 [role="button"]:focus-visible [data-hit] { stroke: var(--grape); stroke-width: 5; }
 .breathe { animation: breathe 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
@@ -100,7 +101,8 @@ const scenes = [
 ];
 const phone = ([name, speech, draw], width, height) => {
   const landscape = width > height;
-  return `<div><h3>${name}</h3><div class="phone ${landscape ? 'landscape' : 'portrait'}" style="width:${width}px;height:${height}px"><div class="screen">${draw(landscape)}<div class="pills"><span>Livello 1</span><span>24 monete</span></div><div class="speech">${speech}</div></div><div class="panel"><span>Cucina</span><span>Orto</span><span>Botteghe</span><span>Dispensa</span></div></div></div>`;
+  const message = `<div class="speech">${speech}</div>`;
+  return `<div><h3>${name}</h3><div class="phone ${landscape ? 'landscape' : 'portrait'}" style="width:${width}px;height:${height}px"><div class="screen">${draw(landscape)}<div class="pills"><span>Livello 1</span><span>24 monete</span></div>${landscape ? '' : message}</div><div class="panel">${landscape ? message : ''}<span>Cucina</span><span>Orto</span><span>Botteghe</span><span>Dispensa</span></div></div></div>`;
 };
 const figure = (drawing, caption, kind = '') => `<figure class="${kind}">${drawing}<figcaption>${caption}</figcaption></figure>`;
 const section = (id, title, note, content) => `<section id="${id}"><h2>${title}</h2><p>${note}</p>${content}</section>`;
