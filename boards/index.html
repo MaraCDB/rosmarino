@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ristorante Rosmarino: tavola 1, persone e luoghi</title>
+<link rel="icon" href="../assets/logo.svg">
+<style>
+@font-face { font-family: Lexend; src: url(../site/font/lexend.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Bagel Fat One"; src: url(../site/font/bagel-fat-one.woff2) format("woff2"); }
+:root { --ink: #23264d; --grape: #6a48b8; --grape-dark: #4d3192; --bezel: #2c2350; --sun: #ffc629; --cream: #fff6e2; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 28px 64px; background: #ffe9bd; color: var(--ink); font-family: Lexend, system-ui, sans-serif; }
+header { text-align: center; }
+header img { width: min(620px, 92vw); }
+h2 { margin: 48px 0 6px; font: 400 34px/1.1 "Bagel Fat One", Lexend, sans-serif; }
+h3 { margin: 28px 0 10px; font-size: 18px; }
+p { margin: 0 0 16px; max-width: 70ch; line-height: 1.5; }
+.row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+figure { margin: 0; padding: 12px; background: #fff; border: 4px solid var(--ink); border-radius: 20px; text-align: center; }
+figure svg { display: block; margin: 0 auto; }
+figcaption { margin-top: 8px; font-weight: 700; font-size: 14px; }
+.person svg { width: 170px; }
+.item svg { width: 72px; height: 72px; }
+.plants { display: grid; grid-template-columns: repeat(4, 130px); }
+.logos figure:nth-child(2) { background: var(--grape); color: #fff; }
+.logos img { display: block; }
+.phone { position: relative; flex: none; padding: 5px; background: var(--bezel); border-radius: 26px; display: flex; }
+.phone.portrait { flex-direction: column; }
+.screen { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; border: 7px solid var(--ink); border-radius: 22px; background: #ffdf9f; }
+.screen > svg { display: block; position: absolute; inset: 0; }
+.pills { position: absolute; inset: 10px 10px auto; display: flex; gap: 8px; pointer-events: none; }
+.pills span { height: 46px; display: grid; place-items: center; padding: 0 14px; border: 3px solid var(--ink); border-radius: 23px; background: #fff; font-weight: 800; }
+.pills span:last-child { margin-left: auto; }
+.speech { position: absolute; inset: 64px 12px auto; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font-size: 14px; font-weight: 600; line-height: 1.25; pointer-events: none; }
+.panel { flex: none; display: grid; gap: 8px; padding: 10px; background: var(--grape); border-radius: 20px; align-content: center; }
+.portrait .panel { height: 183px; grid-template-columns: 1fr 1fr; }
+.landscape .panel { width: 200px; }
+.panel span { display: grid; place-items: center; min-height: 46px; border: 3px solid var(--ink); border-radius: 16px; background: var(--sun); font-weight: 800; }
+.panel span + span { background: var(--cream); }
+[role="button"] { cursor: pointer; outline: none; }
+[role="button"]:focus-visible [data-hit] { stroke: var(--grape); stroke-width: 5; }
+.breathe { animation: breathe 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.sway { animation: sway 4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.bob { animation: bob 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.012, 0.985); } }
+@keyframes sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .breathe, .sway, .bob { animation: none; } }
+</style>
+</head>
+<body>
+<header><img src="../assets/logo.svg" alt="Ristorante Rosmarino"></header>
+<main></main>
+<script type="module">
+import { BOOKS, CUSTOMERS, ITEMS, PLANTS, SHOPS } from '../site/data.js';
+import { itemIcon, plantIcon } from '../site/art/food.js';
+import { customer, player, regina } from '../site/art/people.js';
+import { diningRoom, gardenPlace, pantryPlace, shopPlace } from '../site/art/places.js';
+
+const look = { skin: 1, style: 0, hair: 1, top: 0, tc: 1, bot: 0, bc: 4, hat: 0, hc: 8, ap: 0 };
+const players = [
+  ['Appena arrivato', look, 0],
+  ['Dopo il sugo', { ...look, skin: 0, style: 1, hair: 3, top: 1, tc: 5, bot: 1, bc: 7, hat: 1, hc: 0, ap: 8 }, 6],
+  ['Ricci e salopette', { ...look, skin: 3, style: 2, hair: 0, top: 2, tc: 6, bot: 2, bc: 5, hat: 2, ap: 3 }, 0],
+  ['Coda e gonna', { ...look, skin: 2, style: 3, hair: 2, top: 0, tc: 9, bot: 1, bc: 0, hat: 2, ap: 4 }, 2],
+  ['Bandana e capelli viola', { ...look, skin: 0, style: 0, hair: 5, top: 1, tc: 0, bot: 0, bc: 9, hat: 1, hc: 4, ap: 1 }, 0],
+  ['Cuoca di casa', { ...look, skin: 2, style: 1, hair: 6, top: 2, tc: 3, bot: 2, bc: 8, hat: 0, hc: 2, ap: 7 }, 3],
+];
+const orders = [
+  { customer: 'ugo', orderId: 'ordine-1', items: [['spaghetti', 2], ['bruschetta', 1]], done: ['bruschetta'], ready: true, served: false },
+  { customer: 'polpetta', orderId: 'ordine-2', items: [['frittata', 1]], done: ['frittata'], ready: false, served: true },
+  { customer: 'kiwi', orderId: 'ordine-3', items: [['spaghetti', 1]], done: [], ready: false, served: false },
+];
+const others = [
+  { customer: 'marina', orderId: 'ordine-4', items: [['spaghetti', 2], ['frittata', 2]], done: [], ready: false, served: false },
+  null,
+  { customer: 'bruna', orderId: 'ordine-5', items: [['bruschetta', 2]], done: ['bruschetta'], ready: false, served: true },
+];
+const plots = [
+  { id: 'basilico', stage: 3, open: true, label: 'Raccogli · 2 in dispensa' },
+  { id: 'pomodori', stage: 2, open: true, label: 'Annaffia · 4 in dispensa' },
+  { id: 'zucchine', stage: 1, open: true, label: 'Annaffia · 0 in dispensa' },
+  { id: 'fragole', stage: 0, open: false, label: 'Livello 3' },
+  { id: 'limoni', stage: 0, open: false, label: 'Semi in regalo' },
+];
+const ripe = plots.map(({ id }, index) => ({ id, stage: index === 0 ? 0 : 3, open: true, label: index === 0 ? 'Semina · 1 in dispensa' : 'Raccogli · 3 in dispensa' }));
+const shelvesOf = (shop) => (shop === 'lib'
+  ? Object.entries(BOOKS).map(([id, { price }]) => ({ id, price, taken: false }))
+  : Object.keys(ITEMS).filter((id) => ITEMS[id].shop === shop).map((id, index) => ({ id, price: ITEMS[id].price, taken: index === 1 })));
+const stock = [...Object.keys(ITEMS), ...Object.keys(PLANTS)].map((id, index) => ({ id, count: (index * 3) % 5 }));
+
+const scenes = [
+  ['Sala', 'Buongiorno! Ugo ha già scelto.', (landscape) => diningRoom({ landscape, seats: orders, playerLook: look, stains: 3 })],
+  ['Sala, altri clienti', 'Bruna è contenta. Marina aspetta.', (landscape) => diningRoom({ landscape, seats: others, playerLook: players[3][1], stains: 0 })],
+  ['Orto', 'Il basilico è pronto da raccogliere.', (landscape) => gardenPlace({ landscape, plots })],
+  ['Orto maturo', 'Quante cose buone!', (landscape) => gardenPlace({ landscape, plots: ripe })],
+  ...Object.entries(SHOPS).map(([shop, name]) => [name, 'Tocca una cosa per comprarla.', (landscape) => shopPlace({ landscape, shop, shelves: shelvesOf(shop) })]),
+  ['Dispensa', 'Ecco cosa c’è in casa.', (landscape) => pantryPlace({ landscape, shelves: stock })],
+];
+const phone = ([name, speech, draw], width, height) => {
+  const landscape = width > height;
+  return `<div><h3>${name}</h3><div class="phone ${landscape ? 'landscape' : 'portrait'}" style="width:${width}px;height:${height}px"><div class="screen">${draw(landscape)}<div class="pills"><span>Livello 1</span><span>24 monete</span></div><div class="speech">${speech}</div></div><div class="panel"><span>Cucina</span><span>Orto</span><span>Botteghe</span><span>Dispensa</span></div></div></div>`;
+};
+const figure = (drawing, caption, kind = '') => `<figure class="${kind}">${drawing}<figcaption>${caption}</figcaption></figure>`;
+const section = (id, title, note, content) => `<section id="${id}"><h2>${title}</h2><p>${note}</p>${content}</section>`;
+const row = (content, kind = '') => `<div class="row ${kind}">${content}</div>`;
+const logoAt = (width) => figure(`<img src="../assets/logo.svg" alt="" width="${width}">`, `${width} px`);
+
+const sections = {
+  logo: section('logo', 'Logo', 'Grande, su viola e in piccolo.', row(logoAt(420) + logoAt(260) + logoAt(120), 'logos')),
+  clienti: section('clienti', 'Clienti e Nonna Regina', 'Ognuno mentre aspetta e quando è contento.', row(Object.entries(CUSTOMERS).map(([id, { name }]) => figure(customer(id, { mood: 'calm' }), name, 'person') + figure(customer(id, { mood: 'happy' }), `${name}, contento`.replace(/^(Bruna.*|Marina|Polpetta), contento/, '$1, contenta'), 'person')).join('') + figure(regina({ mood: 'calm' }), 'Nonna Regina', 'person') + figure(regina({ mood: 'happy' }), 'Nonna Regina, contenta', 'person'))),
+  personaggio: section('personaggio', 'Il tuo personaggio', 'Sei esempi dal guardaroba.', row(players.map(([name, style, stains]) => figure(player(style, { stains, size: 180 }), name)).join(''))),
+  icone: section('icone', 'Ingredienti, attrezzi e raccolto', 'Le icone usate su scaffali, cartelli e in cucina.', row([...Object.entries(ITEMS), ...Object.entries(PLANTS), ...Object.entries(BOOKS)].map(([id, { name }]) => figure(itemIcon(id), name, 'item')).join(''))),
+  piante: section('piante', 'Piante', 'Terra pronta, seminata, cresciuta, matura.', Object.entries(PLANTS).map(([id, { name }]) => `<h3>${name}</h3>${row([0, 1, 2, 3].map((stage) => `<div style="width:130px">${plantIcon(id, stage)}</div>`).join(''))}`).join('')),
+  verticale: section('verticale', 'Luoghi in verticale', 'Telefono 375 x 812.', row(scenes.map((entry) => phone(entry, 375, 812)).join(''))),
+  orizzontale: section('orizzontale', 'Luoghi in orizzontale', 'Telefono 812 x 375.', row(scenes.map((entry) => phone(entry, 812, 375)).join(''))),
+  console: section('console', 'Luoghi nella console', 'Schermo della console 890 x 556.', row(scenes.map((entry) => phone(entry, 890, 556)).join(''))),
+  minima: section('minima', 'Console più piccola', 'Schermo 598 x 374: il caso più stretto.', row(scenes.map((entry) => phone(entry, 598, 374)).join(''))),
+};
+const only = new URLSearchParams(location.search).get('parte');
+if (only) document.querySelector('header').remove();
+document.querySelector('main').innerHTML = only ? sections[only] : Object.values(sections).join('');
+</script>
+</body>
+</html>
