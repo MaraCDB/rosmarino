@@ -7,13 +7,13 @@ const LEFT = -900;
 const RIGHT = 1500;
 const WIDE = RIGHT - LEFT;
 const TOP = -900;
-const WOOD = '#d98f52';
+export const WOOD = '#d98f52';
 
 export const scene = (landscape, content) => picture(landscape ? '0 0 600 354' : '0 0 390 640', content, `width="100%" height="100%" preserveAspectRatio="xMidYMax meet" data-shape="${landscape ? 'landscape' : 'portrait'}"`);
 export const range = (count) => Array.from({ length: count }, (_, index) => index);
 export const wide = (y, height, fill) => `<rect x="${LEFT}" y="${y}" width="${WIDE}" height="${height}" fill="${fill}"/>`;
 
-const wrap = (label, longest) => label.split(' ').reduce((rows, word) => {
+export const wrap = (label, longest) => label.split(' ').reduce((rows, word) => {
   const last = rows[rows.length - 1];
   return last && `${last} ${word}`.length <= longest ? [...rows.slice(0, -1), `${last} ${word}`] : [...rows, word];
 }, []);
@@ -31,7 +31,7 @@ const checkers = (center, top, bottom, colors) => {
   return wide(top, bottom - top + 400, colors[0]) + flatPath(tiles.join(''), colors[1]);
 };
 
-const room = ({ center, floor, bottom, wall, panel, tiles, panelHeight = 84 }) => wide(TOP, floor - TOP, wall)
+export const room = ({ center, floor, bottom, wall, panel, tiles, panelHeight = 84 }) => wide(TOP, floor - TOP, wall)
   + flatPath(range(40).map((index) => `M${LEFT + index * 60} ${TOP}h30V${floor}h-30Z`).join(''), lighter(wall, 0.3), 0.6)
   + wide(floor - panelHeight, panelHeight, panel)
   + stroke(range(48).map((index) => `M${LEFT + index * 50 + 20} ${floor - panelHeight + 12}V${floor - 14}`).join(''), 2.5, darker(panel, 0.16))
@@ -45,7 +45,7 @@ export const garland = (y, step = 74) => range(Math.ceil(WIDE / step)).map((inde
   return stroke(`M${x} ${y}q${step / 2} 26 ${step} 0`, 2.6) + at(x + step / 2, y + 14, box(-3, -2, 6, 6, 1.5, INK, '') + oval(0, 10, 6, 7.5, bulb, line(2.6)) + flat(-2, 7.5, 1.6, 2.4, '#fff', 0.8));
 }).join('');
 
-const lamp = (x, y, color) => stroke(`M${x} ${TOP}V${y}`, 3) + path(`M${x - 26} ${y + 24}Q${x - 24} ${y} ${x} ${y - 2}Q${x + 24} ${y} ${x + 26} ${y + 24}Z`, color, line(4))
+export const lamp = (x, y, color) => stroke(`M${x} ${TOP}V${y}`, 3) + path(`M${x - 26} ${y + 24}Q${x - 24} ${y} ${x} ${y - 2}Q${x + 24} ${y} ${x + 26} ${y + 24}Z`, color, line(4))
   + stroke(`M${x - 15} ${y + 16}Q${x - 12} ${y + 7} ${x - 4} ${y + 5}`, 3.5, lighter(color, 0.6)) + path(`M${x - 9} ${y + 24}q9 14 18 0Z`, '#fff3b8', line(3.5));
 
 const frame = (x, y, width, height, color, content) => box(x, y, width, height, 6, color, line(4)) + box(x + 7, y + 7, width - 14, height - 14, 3, '#fff6e2', line(2.5)) + at(x + width / 2, y + height / 2, content);
@@ -223,7 +223,7 @@ const SHOP_LOOKS = {
   lib: { wall: '#dccdf7', wood: '#9a78d6', awning: '#6a48b8', icon: 'pizza', fillers: [(x, y) => spines(x, y, ['#ef4f3c', '#ffc629', '#16a39e', '#3f8ae8', '#ff8fb1']), (x, y) => spines(x, y, ['#46b95a', '#7d5bd0', '#ffb347', '#ef4f3c', '#8fbcf7'])] },
 };
 
-const padlock = (x, y) => at(x, y, stroke('M-6-4V-9Q-6-15 0-15T6-9V-4', 3.4) + box(-10, -5, 20, 16, 4, '#ffc629', line(3)) + stroke('M0 1V5', 3));
+export const padlock = (x, y) => at(x, y, stroke('M-6-4V-9Q-6-15 0-15T6-9V-4', 3.4) + box(-10, -5, 20, 16, 4, '#ffc629', line(3)) + stroke('M0 1V5', 3));
 const shopSign = (id, selected, closed, { x, y, width, height, size, inset }) => touchable({ action: 'shop', value: id, label: `${SHOPS[id]}${(closed && ', ancora chiusa') || (selected && ', bottega aperta') || ''}`, hit: [x, y, width, height] },
   stroke(`M${x + 16} ${y - 12}V${y + 6}M${x + width - 16} ${y - 12}V${y + 6}`, 3)
   + box(x + inset, y + 3, width - inset * 2, height - 6, 11, selected ? '#ffc629' : '#fff', line(selected ? 5 : 3.5))

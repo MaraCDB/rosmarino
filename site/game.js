@@ -1,8 +1,8 @@
 import { TROPHIES } from './data.js';
 import { createDevice } from './device.js';
-import { frame, placeLabel } from './frame.js';
 import { START, awardTrophies, fillOrders, isStepDone, leaveKitchen, lendCoins } from './rules.js';
 import { createStore } from './save.js';
+import * as album from './screens/album.js';
 import * as character from './screens/character.js';
 import * as dining from './screens/dining.js';
 import * as garden from './screens/garden.js';
@@ -20,29 +20,13 @@ const ITEM_ACTIONS = { orto: 'plant', spesa: 'pick', dispensa: 'look' };
 const PLAYER = { action: 'wardrobe', value: 'player' };
 const TITLE_IS_BEHIND = ['trattoria', ...BEFORE_GAME];
 
-/** The screen of each `state.view`. A place without one shows an empty place. */
-export const SCREENS = { title, crea: character, armadio: character, trattoria: dining, servizio: dining.service, cucina: kitchen, orto: garden, spesa: shops, dispensa: pantry };
-
-const emptyPlace = {
-  actions: {},
-  render: ({ view, coins }, { landscape, message, speaker }) => frame({
-    place: view,
-    title: placeLabel(view),
-    coins,
-    speaker,
-    message,
-    landscape,
-    scene: '',
-    mainAction: { action: 'go', value: 'trattoria', label: 'Torna in sala' },
-  }),
-};
-
-const screenOf = (view) => SCREENS[view] ?? emptyPlace;
+/** The screen of each `state.view`. */
+export const SCREENS = { title, crea: character, armadio: character, trattoria: dining, servizio: dining.service, cucina: kitchen, orto: garden, spesa: shops, dispensa: pantry, collezione: album };
 
 const goTo = (state, ui, view) => {
   if (state.view === 'cucina') leaveKitchen(state);
   state.view = view;
-  Object.assign(ui, { panel: null, itemId: null, toolAngle: 0 });
+  Object.assign(ui, { panel: null, itemId: null, albumTab: null, albumPage: 0, toolAngle: 0 });
 };
 
 const sharedActions = {
@@ -59,11 +43,11 @@ export const createUi = () => ({
 });
 
 /** The HTML of the current screen; it changes neither the game nor the interface. */
-export const renderScreen = (state, ui, env) => screenOf(state.view).render(state, ui, env);
+export const renderScreen = (state, ui, env) => SCREENS[state.view].render(state, ui, env);
 
 /** Runs an action of the current screen, then orders, loan and trophies. */
 export function perform(state, ui, env, action, value) {
-  const run = screenOf(state.view).actions[action] ?? sharedActions[action];
+  const run = SCREENS[state.view].actions[action] ?? sharedActions[action];
   if (!run) return;
   Object.assign(ui, { message: '', speaker: '' });
   run(state, ui, value, env);
@@ -78,8 +62,8 @@ export function perform(state, ui, env, action, value) {
 
 const purchaseOf = ({ view, inv, got }, { shop, itemId }) => (view === 'spesa' ? [shop, itemId, inv[itemId], got[itemId]] : []);
 
-/** What the buttons are about: screen, box, cooking step and whether the step is finished; in the shops also the product and how many are owned. */
-export const momentOf = (state, ui) => [state.view, ui.panel, state.step, isStepDone(state), ...purchaseOf(state, ui)].join();
+/** What the buttons are about: screen, box, tab and page of the album, cooking step and whether the step is finished; in the shops also the product and how many are owned. */
+export const momentOf = (state, ui) => [state.view, ui.panel, ui.albumTab, ui.albumPage, state.step, isStepDone(state), ...purchaseOf(state, ui)].join();
 
 /** True right after a change of moment, when a second quick tap must not count. */
 export const isTooSoon = (time, screenChangedAt) => time - screenChangedAt < SCREEN_CHANGE_PAUSE;
@@ -119,6 +103,7 @@ export const controlAfterBox = (controls, opener = {}) => {
 
 /**
  * The control that gets the focus after a drawing, among the enabled `controls` of the page; none when a box has just opened.
+ * When a button that turns the pages goes away, the other one gets the focus.
  * On arrival at a place with an item requested it is that item; a box that closes gives the focus back to its opener.
  */
 export const controlAfterDraw = (controls, { view, previousView, itemId, opener, kept, hasSheet, hadSheet, hadFocus, isKey }) => {
@@ -128,6 +113,8 @@ export const controlAfterDraw = (controls, { view, previousView, itemId, opener,
   if (hadSheet && !hasRequest) return controlAfterBox(controls, opener);
   if (previousView === 'armadio' && view === 'trattoria') return controls.find(isControl(PLAYER));
   const isLost = isNewView ? isKey || hasRequest : hadFocus && !kept;
+  const pageButton = isLost && !isNewView && controls.find(({ dataset }) => dataset.action === 'page');
+  if (pageButton) return pageButton;
   return isLost ? controlAfterBox(controls, { action: ITEM_ACTIONS[view], value: itemId }) : kept;
 };
 

@@ -6,6 +6,7 @@ const SEAT_COUNT = 3;
 const TABLE_NUMBERS = 6;
 const RIPE_STAGE = 3;
 const PANTRY_GIFT_EVERY = 5;
+const STORY_VISITS = 3;
 export const PANTRY_GIFT_AMOUNT = 3;
 const COINS_PER_STAR = 3;
 const SPLASH_CHANCE = 0.5;
@@ -47,6 +48,29 @@ export function isRecipeOpen(state, recipeId, env) {
     && (!recipe.gift || ownsRecipe(state, recipeId, env))
     && (!recipe.season || (Boolean(state.got.stagione) && recipe.season === SEASONS[env.month()]));
 }
+
+/** Recipes to have ingredients for: the open ones and those still waited for at a table. */
+export function recipesInUse(state, env) {
+  const ordered = new Set(state.orders.flatMap(({ items, done }) => Object.keys(items).filter((id) => !done.includes(id))));
+  return Object.keys(RECIPES).filter((id) => ordered.has(id) || isRecipeOpen(state, id, env));
+}
+
+/** Whether the collection shows the recipe: it is open today or was cooked before. */
+export const isRecipeKnown = (state, recipeId, env) => stockOf(state.made, recipeId) > 0 || isRecipeOpen(state, recipeId, env);
+
+/** Portions at which a recipe earns its next star; undefined after the last one. */
+export const nextStarAt = (state, recipeId) => STARS.find((portions) => stockOf(state.made, recipeId) < portions);
+
+/** Visits still missing before a customer tells a story. */
+export const visitsToStory = (state, customerId) => Math.max(0, STORY_VISITS - stockOf(state.visits, customerId));
+
+/** Dishes still missing before a page of the recipe book opens. */
+export const dishesToPage = (state, { from }) => Math.max(0, from - state.done);
+
+/** The gifts left for the stars: [{ recipe, portions, customer }]. Other entries of `state.got` are skipped. */
+export const keepsakesOf = (state) => Object.keys(RECIPES)
+  .flatMap((recipe) => STARS.map((portions) => ({ recipe, portions, customer: state.got[recipe + portions] })))
+  .filter(({ customer }) => Object.hasOwn(CUSTOMERS, customer));
 
 /** Whether the garden plot of a plant can be used. */
 export function isPlantOpen(state, plantId) {
@@ -159,11 +183,7 @@ export function shopStock(state, shopId, env) {
   if (shopId === 'lib') {
     return Object.keys(BOOKS).filter((id) => level(state) >= BOOKS[id].level && !env.start.unlocked.includes(id));
   }
-  const recipeIds = [
-    ...Object.keys(RECIPES).filter((id) => isRecipeOpen(state, id, env)),
-    ...state.orders.flatMap((order) => Object.keys(order.items)),
-  ];
-  const needed = new Set(recipeIds.flatMap((id) => RECIPES[id].need));
+  const needed = new Set(recipesInUse(state, env).flatMap((id) => RECIPES[id].need));
   return Object.keys(ITEMS).filter((id) => ITEMS[id].shop === shopId && needed.has(id));
 }
 

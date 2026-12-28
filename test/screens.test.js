@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TAP_ANGLE, stirTool } from '../site/art/kitchen.js';
-import { ITEMS, PLANTS, RECIPES } from '../site/data.js';
+import { CUSTOMERS, ITEMS, PLANTS, RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
 import { controlAfterBox, controlAfterDraw, createAct, createUi, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
 import { START, currentStep, isStepDone, startCooking } from '../site/rules.js';
 import { createState } from '../site/save.js';
+import { albumPages } from '../site/screens/album.js';
 import { createStir, followStir } from '../site/screens/kitchen.js';
 
 const env = { random: () => 0.4, month: () => 5, now: () => 0, start: START };
@@ -758,4 +759,151 @@ test('the pantry shows everything and an empty one gets a word from Nonna Regina
   assert.match(stocked, /Olio d’oliva: 5"/);
   assert.match(stocked, /Pomodori: 4"/);
   assert.doesNotMatch(stocked, /vuota/);
+});
+
+test('the pantry names the dish a table waits for, also when its season is over', () => {
+  const words = (order) => speechOf(show(placeWith('dispensa', { orders: [order] }), { itemId: 'zucchero' }));
+  assert.match(words(orderOf({ biscotti: 1 })), /Serve per: Biscotti delle feste\./);
+  assert.match(words(orderOf({ biscotti: 1, spaghetti: 1 }, { done: ['biscotti'] })), /Per ora non serve/);
+});
+
+test('only the places with the bubble above the drawing are marked', () => {
+  const marked = (place) => frame({ place, title: 'Luogo', scene: '' }).includes('data-bubble="above"');
+  for (const place of ['trattoria', 'servizio', 'cucina', 'orto', 'spesa', 'dispensa', 'collezione']) assert.equal(marked(place), true, place);
+  for (const place of ['title', 'crea', 'armadio']) assert.equal(marked(place), false, place);
+});
+
+const TABS = ['piatti', 'clienti', 'ricordi', 'ricettario'];
+const cardsOf = (html) => [...html.matchAll(/role="img" aria-label="([^"]*)"/g)].map(([, label]) => label);
+const pageButtonsOf = (html) => controlsIn(html).filter(({ dataset }) => dataset.action === 'page').map(({ dataset }) => dataset.value);
+const album = (changes, ui) => show(placeWith('collezione', changes), ui);
+const allCards = (changes, albumTab) => albumPages(placeWith('collezione', changes), albumTab, env).flat().map(({ label }) => label);
+
+test('pizza is secret until owned', () => {
+  for (const tab of ['piatti', 'ricettario']) {
+    assert.doesNotMatch(allCards({ done: 99 }, tab).join(), /pizza|Rocco/i);
+    assert.match(allCards({ got: { pizza: 1 } }, tab).join(), /Pizza di Rocco/);
+  }
+  assert.match(allCards({}, 'ricettario').join(), /Ricetta segreta\. La racconta un libro/);
+  assert.match(allCards({ got: { pizza: 1 } }, 'ricettario').join(), /La ricetta di Rocco/);
+});
+
+test('Ugo tells his story at the third visit, not the second', () => {
+  const [strange, second, third] = [0, 2, 3].map((ugo) => cardsOf(album({ visits: { ugo } }, { albumTab: 'clienti' }))[0]);
+  assert.match(strange, /Non ancora conosciuto/);
+  assert.match(second, /Signor Ugo\. 2 visite\. Ancora 1 visita/);
+  assert.doesNotMatch(second, /postino/);
+  assert.match(third, /postino/);
+});
+
+test('keepsakes list customer, dish and portions', () => {
+  const got = { spaghetti5: 'ugo', bruschetta15: 'kiwi' };
+  const html = album({ got }, { albumTab: 'ricordi' });
+  assert.deepEqual(cardsOf(html), ['Spaghetti al pomodoro, 5 porzioni: dono di Signor Ugo', `Bruschetta, 15 porzioni: dono di ${CUSTOMERS.kiwi.name}`]);
+});
+
+test('gifts, unlocks and damaged entries are no keepsakes', () => {
+  const got = { pizza: 1, stagione: 1, spaghetti5: 'nobody', spaghetti15: 1, spaghetti50: 'toString', spaghetti7: 'ugo', soup5: 'ugo', bruschetta5: null };
+  assert.deepEqual(allCards({ got }, 'ricordi'), []);
+});
+
+test('an empty keepsake page has a sentence', () => {
+  const html = album({}, { albumTab: 'ricordi' });
+  assert.match(html, /Ancora nessun/);
+  assert.deepEqual([cardsOf(html), pageButtonsOf(html)], [[], []]);
+  assert.doesNotMatch(album({ got: { spaghetti5: 'ugo' } }, { albumTab: 'ricordi' }), /Ancora nessun/);
+});
+
+test('the last page has no next button', () => {
+  for (const landscape of [false, true]) {
+    for (const albumTab of TABS) {
+      const state = placeWith('collezione', { got: { spaghetti5: 'ugo' } });
+      const last = albumPages(state, albumTab, env, landscape).length - 1;
+      for (let albumPage = 0; albumPage <= last; albumPage++) {
+        assert.deepEqual(pageButtonsOf(show(state, { landscape, albumTab, albumPage })), [...(albumPage > 0 ? ['previous'] : []), ...(albumPage < last ? ['next'] : [])]);
+      }
+    }
+  }
+});
+
+test('the pages of a tab show every card once, in both shapes', () => {
+  const state = placeWith('collezione');
+  const counts = { piatti: 11, clienti: 5, ricettario: 12 };
+  for (const [albumTab, count] of Object.entries(counts)) {
+    for (const landscape of [false, true]) {
+      const labels = albumPages(state, albumTab, env, landscape).flatMap((_, albumPage) => cardsOf(show(state, { landscape, albumTab, albumPage })));
+      assert.deepEqual(labels, albumPages(state, albumTab, env).flat().map(({ label }) => label));
+      assert.equal(labels.length, count);
+    }
+  }
+  assert.ok(albumPages(state, 'piatti', env, true).length > albumPages(state, 'piatti', env).length);
+});
+
+test('a short portrait screen has the pages of the wide one', () => {
+  const state = placeWith('collezione');
+  assert.deepEqual(cardsOf(show(state, { short: true })), cardsOf(show(state, { landscape: true })));
+});
+
+test('turning the phone on the last wide page shows the last tall page, and going back works from there', () => {
+  const state = placeWith('collezione');
+  const ui = { ...createUi(), albumTab: 'piatti', albumPage: 2, landscape: false };
+  assert.match(speechOf(show(state, ui)), /Pagina\u00a02\u00a0di\u00a02/);
+  perform(state, ui, env, 'page', 'previous');
+  assert.equal(ui.albumPage, 0);
+});
+
+test('a double tap on Avanti turns one page', () => {
+  const state = placeWith('collezione');
+  const { act, ui } = actingOn(state);
+  act('tab', 'ricettario', 1000);
+  ui.landscape = true;
+  act('page', 'next', 1300);
+  act('page', 'next', 1400);
+  assert.equal(ui.albumPage, 1);
+  act('page', 'next', 1600);
+  assert.equal(ui.albumPage, 2);
+});
+
+test('pages outside the book and unknown tabs change nothing', () => {
+  const state = placeWith('collezione');
+  const ui = createUi();
+  perform(state, ui, env, 'page', 'previous');
+  perform(state, ui, env, 'page', 'far');
+  perform(state, ui, env, 'tab', 'toString');
+  assert.deepEqual(selectedIn(show(state, ui)), ['piatti']);
+  assert.match(speechOf(show(state, ui)), /Pagina\u00a01/);
+});
+
+test('the focus goes to the other button when Avanti or Indietro goes away', () => {
+  const state = placeWith('collezione');
+  const ui = createUi();
+  assert.deepEqual(focusAfter(state, ui, 'page', 'next', {}), { action: 'page', value: 'previous' });
+  assert.deepEqual(focusAfter(state, ui, 'page', 'previous', {}), { action: 'page', value: 'next' });
+});
+
+test('a new tab starts from its first page and coming back starts from the first tab', () => {
+  const state = placeWith('collezione');
+  const ui = createUi();
+  perform(state, ui, env, 'page', 'next');
+  perform(state, ui, env, 'tab', 'clienti');
+  assert.deepEqual(selectedIn(show(state, ui)), ['clienti']);
+  assert.equal(ui.albumPage, 0);
+  perform(state, ui, env, 'page', 'next');
+  perform(state, ui, env, 'home', '');
+  assert.equal(state.view, 'trattoria');
+  perform(state, ui, env, 'go', 'collezione');
+  assert.deepEqual([selectedIn(show(state, ui)), ui.albumPage], [['piatti'], 0]);
+});
+
+test('a closed page of the recipe book says how many dishes are missing', () => {
+  const [first, second] = allCards({ done: 2 }, 'ricettario');
+  assert.match(first, /Il pane della domenica/);
+  assert.match(second, /Ancora 1 piatto e si apre!/);
+  assert.match(allCards({}, 'ricettario')[1], /Ancora 3 piatti e si apre!/);
+});
+
+test('a dish shows its stars and the portions to the next one', () => {
+  const [spaghetti, bruschetta] = allCards({ made: { spaghetti: 52, bruschetta: 1 } }, 'piatti');
+  assert.match(spaghetti, /3 stelle\. 52 porzioni$/);
+  assert.match(bruschetta, /0 stelle\. 1 porzione su 5 per la prossima/);
 });

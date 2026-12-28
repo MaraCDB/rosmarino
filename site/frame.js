@@ -12,6 +12,7 @@ const PLACES = {
   dispensa: { label: 'Dispensa', icon: drawIcon(box(7, 10, 26, 25, 5, '#ff9d45', line(3)) + path('M7 22H33M18 16h4M18 28h4', 'none', line(3)) + path('M5 10H35', 'none', line(4))) },
   collezione: { label: 'Collezione', icon: drawIcon(path('M20 10Q12 5 4 8V32Q12 29 20 34Q28 29 36 32V8Q28 5 20 10Z', '#fff', line(3)) + path('M20 10V34', 'none', line(3)) + path('M28 14q4-4 5 0t-5 7q-6-3-5-7t5 0', '#ff4f7b', `stroke="${INK}" stroke-width="2"`)) },
 };
+const BUBBLE_OVER_SCENE = ['title', 'crea', 'armadio'];
 const AWAY_PLACES = ['orto', 'spesa', 'dispensa', 'collezione'];
 
 /** Makes a text safe inside HTML content and quoted attributes. */
@@ -46,7 +47,7 @@ export function frame({ place, title, subtitle, coins, speaker, message, scene, 
   const heading = title ? `<h1 class="tag">${subtitle ? `<small>${escapeHtml(subtitle)}</small> ` : ''}${escapeHtml(title)}</h1>` : '';
   const bubble = message ? speech(speaker, message) : '';
   const headingInPanel = landscape && (controls === undefined || place === 'cucina');
-  return `<div class="frame ${landscape ? 'landscape' : 'portrait'}${controls === undefined ? '' : ' custom'}" data-place="${place}">
+  return `<div class="frame ${landscape ? 'landscape' : 'portrait'}${controls === undefined ? '' : ' custom'}" data-place="${place}"${BUBBLE_OVER_SCENE.includes(place) ? '' : ' data-bubble="above"'}>
 <div class="stage"><div class="tags">${place === 'title' ? '' : homeTag(place)}${headingInPanel ? '' : heading}${coins === undefined ? '' : `<p class="tag coins" aria-label="${Number(coins)} monete">${COIN_ICON}<span>${Number(coins)}</span></p>`}</div>
 ${landscape ? '' : bubble}<div class="scene">${scene}</div></div>
 <div class="band">${headingInPanel ? heading : ''}${landscape ? bubble : ''}${controls ?? placeBand(place)}${mainAction ? mainButton(mainAction) : ''}</div>

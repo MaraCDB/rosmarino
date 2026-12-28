@@ -514,3 +514,10 @@ test('an order can be finished only when the pantry is enough for all its dishes
   assert.equal(canFinishOrder(state, order(both, { done: ['bruschetta'] })), true);
   assert.deepEqual(plain({ inv: state.inv, crop: state.crop }), pantry);
 });
+
+test('a shop keeps the products of a dish that a table still waits for, not of one already made', () => {
+  const env = createEnv({ month: SUMMER });
+  const hasSugar = (done) => shopStock(freshState({ orders: [order({ biscotti: 1, spaghetti: 1 }, { done })] }), 'ali', env).includes('zucchero');
+  assert.equal(hasSugar([]), true);
+  assert.equal(hasSugar(['biscotti']), false);
+});

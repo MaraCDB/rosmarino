@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { BOOKS, COLORS, CUSTOMERS, HAIR_COLORS, HAIR_STYLES, HATS, BOTTOMS, ITEMS, PLANTS, RECIPES, SHOPS, SKINS, TOPS } from '../site/data.js';
+import { albumPlace, cardsPerPage } from '../site/art/album.js';
 import { dishIcon, itemIcon, plantIcon } from '../site/art/food.js';
 import { kitchenScene } from '../site/art/kitchen.js';
 import { customer, player, regina } from '../site/art/people.js';
@@ -25,11 +26,23 @@ const SEATS = [
 const PLOTS = Object.keys(PLANTS).map((id, index) => ({ id, stage: index % 4, open: index < 3, ...(index < 3 ? { label: 'Annaffia', count: 2 } : { label: 'Livello 3' }) }));
 const stockOf = (shop) => (shop === 'lib' ? Object.keys(BOOKS) : Object.keys(ITEMS).filter((id) => ITEMS[id].shop === shop));
 const shelvesOf = (shop) => stockOf(shop).map((id, index) => ({ id, price: (ITEMS[id] ?? BOOKS[id]).price, taken: shop !== 'lib' && index === 0 }));
+const LONG_TEXT = '«Mia madre diceva che la sfoglia è pronta quando ci vedi attraverso la finestra.»';
+const CARDS = {
+  dish: { recipe: 'spaghetti', stars: 1, note: '17 porzioni su 50' }, customer: { customer: 'ugo', note: '3 visite', text: LONG_TEXT }, keepsake: { recipe: 'pizza', customer: 'kiwi', note: '15 porzioni', detail: 'Bruna la fornaia' },
+  chapter: { text: LONG_TEXT }, trophy: { detail: 'Prenditi più di 2 minuti per una ricetta' },
+};
+const TABS = ['piatti', 'clienti', 'ricordi', 'ricettario'].map((id, index) => ({ id, name: id, label: id, selected: index === 0 }));
+const albumOf = (landscape, kind) => albumPlace({
+  landscape, tabs: TABS, page: 1, pages: 3,
+  entries: Array.from({ length: cardsPerPage(kind, landscape) }, (_, index) => ({ kind, label: kind, title: 'Spaghetti al pomodoro', open: index > 0, ...CARDS[kind] })),
+});
+const albumsOf = (landscape) => [...Object.keys(CARDS).map((kind) => albumOf(landscape, kind)), albumPlace({ landscape, tabs: TABS, page: 0, pages: 1, entries: [], empty: LONG_TEXT })];
 const places = [false, true].flatMap((landscape) => [
   diningRoom({ landscape, seats: SEATS, playerLook: LOOK, stains: 2 }),
   gardenPlace({ landscape, plots: PLOTS }),
   ...Object.keys(SHOPS).map((shop) => shopPlace({ landscape, shop, shelves: shelvesOf(shop) })),
   pantryPlace({ landscape, shelves: IDS.map((id, count) => ({ id, count })) }),
+  ...albumsOf(landscape),
 ]);
 const kitchenSteps = [false, true].flatMap((landscape) => Object.entries(RECIPES).flatMap(([recipe, { steps }]) => steps.map((step) => ({
   recipe, step, drawings: Array.from({ length: step.count + 1 }, (_, taps) => kitchenScene(step.scene, { recipe, taps, total: step.count, landscape })),
@@ -80,7 +93,7 @@ const values = (drawing, action) => buttonsOf(drawing).filter((button) => button
 
 test('places emit only the actions the game handles', () => {
   const actions = new Set(places.flatMap(buttonsOf).map((button) => button.match(/data-action="([a-z]+)"/)[1]));
-  assert.deepEqual([...actions].sort(), ['customer', 'look', 'pick', 'plant', 'regina', 'shop', 'wardrobe']);
+  assert.deepEqual([...actions].sort(), ['customer', 'look', 'page', 'pick', 'plant', 'regina', 'shop', 'tab', 'wardrobe']);
 });
 
 test('every shop shows its whole stock in both shapes', () => {
@@ -96,6 +109,11 @@ test('every place offers its objects in both shapes', () => {
     assert.equal(values(dining, 'regina').length, 1);
     assert.equal(values(dining, 'wardrobe').length, 1);
     assert.deepEqual(values(garden, 'plant'), Object.keys(PLANTS));
+    const albums = rest.splice(-albumsOf(false).length);
+    albums.forEach((album, index) => {
+      assert.deepEqual(values(album, 'tab'), TABS.map(({ id }) => id));
+      assert.deepEqual(values(album, 'page'), index < albums.length - 1 ? ['previous', 'next'] : []);
+    });
     const pantry = rest.pop();
     assert.deepEqual(values(pantry, 'look').sort(), [...IDS].sort());
     rest.forEach((shop) => assert.deepEqual(values(shop, 'shop'), Object.keys(SHOPS)));
@@ -151,7 +169,7 @@ const PORTRAIT_PHONE = 351 / 390;
 const SMALLEST_CONSOLE = 374 / 600;
 const shapes = [[places.slice(0, places.length / 2), PORTRAIT_PHONE], [places.slice(places.length / 2), SMALLEST_CONSOLE]];
 
-test('garden, shop and pantry texts stay readable on the smallest screens', () => {
+test('garden, shop, pantry and album texts stay readable on the smallest screens', () => {
   shapes.forEach(([[, ...drawings], scale]) => drawings.forEach((drawing) => {
     const sizes = [...drawing.matchAll(/font-size="([\d.]+)"/g)].flatMap(numbers);
     assert.ok(sizes.length > 0);
