@@ -73,7 +73,10 @@ const yeastPacket = (x, y, scale = 1) => ingredient('lievito', at(x, y, path('M-
   + box(-36, -22, 72, 22, 0, '#fff') + stroke('M-30-17V-5H-24M-19-17V-5M-8-17H-14V-5H-8M-14-11H-9M-4-17L0-5L4-17M8-17V-5M12-17H20M16-17V-5M28-17a4 6 0 1 0 .1 0', 3) + [[-14, 14, 6], [0, 10, 7], [13, 15, 6], [-3, 21, 5], [8, 24, 4], [-13, 24, 4]].map(([dx, dy, size]) => oval(dx, dy, size, size * 0.8, '#f6dcc0', line(2.5, '#a55f30'))).join(''), scale));
 const DOUGH = { tagliatelle: ['#ffe08a', '#e8b84a'], pizza: ['#fff0d2', '#e3c696'], crostata: ['#f8d28c', '#dba251'], biscotti: ['#f8d28c', '#dba251'] };
 
-const jug = (x, y, level, angle, scale = 1) => at(x, y, path('M-34-52H26L42-60L32-38V44Q32 54 22 54H-24Q-34 54-34 44Z', '#eaf7ff') + clipped('<path d="M-34-52H32V44Q32 54 22 54H-24Q-34 54-34 44Z"/>', at(0, 54 - level, box(-150, 0, 300, 300, 0, '#7fd0f5', ''), 1, -angle)) + path('M-34-52H26L42-60L32-38V44Q32 54 22 54H-24Q-34 54-34 44Z', 'none') + stroke('M-34-28Q-66-26-62 4Q-58 26-34 24', 9) + stroke('M-20-34V30', 5, '#fff'), scale, angle);
+const JUG_SHAPE = 'M34-52H-18L-42-60L-34-24V44Q-34 54-24 54H24Q34 54 34 44Z';
+const JUG_LIP = [-42, -60];
+const jug = (surface, angle = 0) => stroke('M34-28Q66-26 62 4Q58 26 34 24', 9) + path(JUG_SHAPE, '#eaf7ff') + clipped(`<path d="${JUG_SHAPE}"/>`, at(...surface, box(-150, 0, 300, 300, 0, '#7fd0f5', ''), 1, -angle)) + path(JUG_SHAPE, 'none') + stroke('M20-34V30', 5, '#fff');
+const pouringJug = (x, y, angle) => at(x, y, at(-JUG_LIP[0], -JUG_LIP[1], jug(JUG_LIP, angle)), 0.95, angle);
 const water = (y, rx, ry) => flat(0, y, rx, ry, '#6cc7f2') + stroke(`M${-rx * 0.6} ${y - ry * 0.2}q14-9 28 0t28 0M${rx * 0.1} ${y + ry * 0.35}q14-9 28 0t28 0`, 5, '#d5f2ff');
 const HOT = bubbles([[-70, -34], [-34, -20, 10], [0, -38, 7], [30, -20, 9], [66, -34, 10], [-8, -12, 7]]);
 const soupRounds = rounds([[-64, -30], [-24, -20], [22, -34], [58, -22]], 2.6);
@@ -86,9 +89,9 @@ const waterScene = ({ recipe, taps }) => {
   const waiting = soup && taps === 0 ? shadow(-96, -66, 60, 8) + oval(-96, -84, 66, 22, '#fff', line(4.5)) + rounds([[-128, -88], [-96, -80], [-64, -88], [-112, -98], [-80, -99]], 2.4) : '';
   const pouring = (soup ? taps === 2 : taps === 1 || taps === 2);
   const height = level >= 2 ? -24 : -10;
-  const stream = pouring ? stroke(`M22-98Q8-90 6 ${height}`, 20) + stroke(`M22-98Q8-90 6 ${height}`, 12, '#7fd0f5') + stroke(`M20-94Q9-88 8 ${height - 6}`, 3.5, '#e6f8ff') : '';
-  const jugLevel = soup ? [80, 80, 48, 0][taps] : [80, 58, 30, 0][taps];
-  return hob(lit) + waiting + pot(surface + (soup && taps > 0 ? soupRounds : '') + (lit ? HOT : ''), stream) + (pouring ? jug(66, -108, jugLevel, -62, 0.95) : lit ? steam(0, -66, 1.15) : jug(92, -112, jugLevel, 0, 0.85));
+  const fall = `M2-100Q-8-98-8-84V${height}`;
+  const stream = pouring ? stroke(fall, 20) + stroke(fall, 12, '#7fd0f5') + stroke(`M-10-84V${height - 6}`, 3.5, '#e6f8ff') : '';
+  return hob(lit) + waiting + pot(surface + (soup && taps > 0 ? soupRounds : '') + (lit ? HOT : ''), stream) + (pouring ? pouringJug(2, -102, taps === 1 ? -54 : -70) : lit ? steam(0, -66, 1.15) : at(92, -112, jug([0, -26]), 0.85));
 };
 
 const boilScene = ({ recipe, taps }) => {
@@ -166,10 +169,14 @@ const sauceScene = ({ taps, total, toolAngle }) => {
 };
 
 const mixedPasta = (count = 6) => ingredient('sauce', scattered(count, 0, -14, 96, 36, 1).map(([x, y, angle]) => at(x, y, path('M-24 0Q-16-14 0-10Q18-14 24 2Q10 14-4 8Q-18 14-24 0Z', '#e5402c', line(3)) + flat(-7, -3, 6, 2.5, '#ff9a86'), 1, angle)).join(''));
+const faucet = shadow(112, -44, 40, 8) + rope('M112-50V-112Q112-140 84-140T56-112V-98', 15, '#c9cfde', 4.5) + stroke('M108-60V-112Q108-134 88-136', 4, '#fff') + box(92, -62, 40, 18, 7, '#8d93a8') + rope('M124-82H146', 9, '#ef4f3c', 4);
+const sink = (content) => box(-174, -40, 348, 194, 36, '#fff') + clipped('<rect x="-152" y="-22" width="304" height="156" rx="26"/>', box(-152, -22, 304, 156, 0, '#b8c0d8', '') + flatPath('M-152 134L-124 82H124L152 134Z', '#dfe4f1') + oval(0, 112, 30, 11, '#5a6080', line(4)) + content) + box(-152, -22, 304, 156, 26, 'none') + stroke('M-140 145H70', 4, '#dfe4f1');
+const DRIPS = 'M-54 50V106M-18 56V110M18 56V110M54 50V106';
+const drainingWater = flat(0, 112, 104, 17, '#7fd0f5') + oval(0, 113, 26, 9, '#5a6080', line(4)) + stroke('M-84 108q16-9 32 0M48 116q16-9 32 0', 4, '#e6f8ff') + stroke(DRIPS, 13) + stroke(DRIPS, 7, '#7fd0f5');
 const drainScene = ({ taps }) => {
   if (taps === 2) return hob(true) + pan(ingredient('sauce', flat(0, 16, 116, 42, '#d6301f')), pastaHeap('spaghetti', 0, 24, 104, 74) + mixedPasta()) + steam(0, -62, 1);
-  if (taps === 0) return at(-84, 34, shadow(0, 92, 116) + pot(water(-24, 112, 28), pastaHeap('spaghetti', 0, -24, 92, 40)) + steam(0, -78, 1), 0.62) + at(94, 42, shadow(0, 92, 90) + colander(''), 0.54);
-  return shadow(0, 146, 120, 12) + flat(0, 140, 120, 16, '#7fd0f5') + stroke('M-60 138H-20M20 143H70', 4, '#e6f8ff') + stroke('M-46 92V124M-14 96V130M18 96V122M50 92V130', 11) + stroke('M-46 92V124M-14 96V130M18 96V122M50 92V130', 5.5, '#7fd0f5') + colander('') + pastaHeap('spaghetti', 0, -16, 104, 62) + steam(0, -86, 0.95);
+  if (taps === 0) return faucet + at(-86, -100, shadow(0, 92, 116) + pot(water(-24, 112, 28), pastaHeap('spaghetti', 0, -24, 92, 40)) + steam(0, -70, 0.8), 0.64) + sink('') + at(0, -20, colander(''));
+  return faucet + sink(drainingWater) + at(0, -20, colander('') + pastaHeap('spaghetti', 0, -16, 104, 62)) + steam(-20, -102, 0.9);
 };
 
 const plateScene = ({ recipe, taps }) => {
