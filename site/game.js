@@ -117,6 +117,20 @@ export const controlAfterBox = (controls, opener = {}) => {
     ?? candidates[0];
 };
 
+/**
+ * The control that gets the focus after a drawing, among the enabled `controls` of the page; none when a box has just opened.
+ * On arrival at a place with an item requested it is that item; a box that closes gives the focus back to its opener.
+ */
+export const controlAfterDraw = (controls, { view, previousView, itemId, opener, kept, hasSheet, hadSheet, hadFocus, isKey }) => {
+  if (hasSheet) return kept;
+  const isNewView = previousView !== view;
+  const hasRequest = isNewView && Boolean(itemId);
+  if (hadSheet && !hasRequest) return controlAfterBox(controls, opener);
+  if (previousView === 'armadio' && view === 'trattoria') return controls.find(isControl(PLAYER));
+  const isLost = isNewView ? isKey || hasRequest : hadFocus && !kept;
+  return isLost ? controlAfterBox(controls, { action: ITEM_ACTIONS[view], value: itemId }) : kept;
+};
+
 const openStorage = () => {
   try {
     return window.localStorage;
@@ -146,17 +160,10 @@ export function startGame() {
     const sheet = app.querySelector('.sheet');
     if (sheet) app.querySelector('.frame').inert = true;
     if (sheet && !hadSheet) opener = pressed;
-    const isClosing = hadSheet && !sheet;
     const kept = focused && (focused.id ? document.getElementById(focused.id) : findAction(sheet ?? app, focused.dataset));
-    const isNewView = previousView !== state.view;
-    const chooseFocus = () => {
-      if (sheet) return kept;
-      if (isClosing) return controlAfterBox(controlsOf(app), opener);
-      if (previousView === 'armadio' && state.view === 'trattoria') return findAction(app, PLAYER);
-      const isLost = isNewView ? isKey : focused && !kept;
-      return isLost ? controlAfterBox(controlsOf(app), { action: ITEM_ACTIONS[state.view], value: ui.itemId }) : kept;
-    };
-    const next = chooseFocus();
+    const next = controlAfterDraw(controlsOf(app), {
+      view: state.view, previousView, itemId: ui.itemId, opener, kept, hasSheet: sheet !== null, hadSheet, hadFocus: focused !== null, isKey,
+    });
     if (next) {
       next.focus();
       if (next.matches('input')) next.setSelectionRange(next.value.length, next.value.length);

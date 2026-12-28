@@ -30,7 +30,7 @@ const ITEM_DRAWINGS = {
   pentola: stroke('M4 20H36', 7) + stroke('M4 20H36', 2.4, '#8d93a8') + path('M8 16H32V31Q32 35 28 35H12Q8 35 8 31Z', '#3f8ae8', thin) + stroke('M12.5 21V29', 2.8, '#a9cdfb') + path('M7 16Q8 8 20 8T33 16Z', '#8fbcf7', thin) + oval(20, 6.5, 3, 2.6, '#ffc629', line(2.4)),
   mattarello: at(20, 20, box(-19, -2.8, 38, 5.6, 2.8, '#c9793f', thin) + box(-12, -6.5, 24, 13, 4, '#f0ad68', thin) + stroke('M-8-2.6H4', 2.2, '#ffd9a0'), 1, -42),
   teglia: path('M3 19L6 31Q20 36 34 31L37 19Z', '#e2703a', thin) + stroke('M9 25l1 6M14.5 27l.6 6M20 28v5.5M25.5 27l-.6 6M31 25l-1 6', 2.2, '#a8481d') + oval(20, 18, 17.5, 7, '#f79a62', thin) + oval(20, 18.8, 12.5, 4.2, '#c9562a', line(2)),
-  padella: rope('M27 23L36 33', 3.4, '#a55f30', 2.6) + oval(17, 17, 13.5, 12.5, '#5a6080', thin) + oval(17, 16.4, 9.6, 8.6, '#3c4163', line(2)) + stroke('M10.5 15Q12 10.5 17 10', 2.4, '#8d93b8'),
+  padella: rope('M26 20L37.5 11', 3.6, '#a55f30', 2.4) + path('M2 21Q4 32 10 32H21Q27 32 29 21Z', '#5a6080', thin) + stroke('M7 27.2Q8.5 29.2 11 29.4', 2.2, '#8d93b8') + oval(15.5, 20.5, 13.5, 6, '#6b7196', thin) + oval(15.5, 21, 10, 3.7, '#3c4163', line(2)),
   scolapasta: stroke('M4 17Q-1 17 3 22M36 17Q41 17 37 22', 3) + path('M4 16H36Q35 33 20 33T4 16Z', '#16918d', thin) + flatPath('M7 18H15Q13 27 17 31Q8 29 7 18Z', '#5cc4bf') + [[11, 21], [17, 21], [23, 21], [29, 21], [14, 26], [20, 26], [26, 26]].map(([x, y]) => flat(x, y, 1.6, 1.6, INK)).join('') + oval(20, 15, 17, 3.8, '#8fdcd7', line(2.8)) + path('M14 33H26L27 36H13Z', '#16918d', line(2.6)),
 };
 

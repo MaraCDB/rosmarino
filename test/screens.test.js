@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { TAP_ANGLE, stirTool } from '../site/art/kitchen.js';
 import { ITEMS, PLANTS, RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
-import { controlAfterBox, createAct, createUi, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
+import { controlAfterBox, controlAfterDraw, createAct, createUi, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
 import { START, currentStep, isStepDone, startCooking } from '../site/rules.js';
 import { createState } from '../site/save.js';
 import { createStir, followStir } from '../site/screens/kitchen.js';
@@ -236,6 +236,33 @@ test('focus after a box goes to the opener, the big button or a customer, never 
   assert.deepEqual(focusIn(missing, 'customer', '1'), { action: 'customer', value: '7' });
   assert.deepEqual(focusIn(missing, 'home', ''), { action: 'customer', value: '7' });
   assert.deepEqual(focusIn(diningWith(orders, stockFor('spaghetti')), 'home', ''), { action: 'cook', value: '7:spaghetti' });
+});
+
+const focusAfter = (state, ui, action, value, { opener, isKey = true }) => {
+  const previousView = state.view;
+  const hadSheet = ui.panel !== null;
+  perform(state, ui, env, action, value);
+  return controlAfterDraw(controlsIn(renderScreen(state, ui, env)), {
+    view: state.view, previousView, itemId: ui.itemId, opener, kept: undefined, hasSheet: ui.panel !== null, hadSheet, hadFocus: true, isKey,
+  })?.dataset;
+};
+
+test('from the box of a customer the focus arrives on the requested item, in the garden and in the shops', () => {
+  const opener = { action: 'customer', value: '1' };
+  const requests = [['orto:pomodori', 'plant', 'pomodori'], ['ali:olio', 'pick', 'olio'], ['cas:padella', 'pick', 'padella']];
+  for (const [request, action, value] of requests) {
+    for (const isKey of [true, false]) {
+      const state = diningWith([orderOf({ spaghetti: 1 })]);
+      const ui = { ...createUi(), panel: 'order', orderId: 1 };
+      assert.deepEqual(focusAfter(state, ui, 'goTo', request, { opener, isKey }), { action, value });
+    }
+  }
+});
+
+test('a box that closes without a requested item gives the focus back to its opener', () => {
+  const state = diningWith([orderOf({ spaghetti: 1 }), orderOf({ bruschetta: 1 }, { id: 2, c: 'kiwi', seat: 1 })]);
+  const opener = { action: 'customer', value: '2' };
+  assert.deepEqual(focusAfter(state, { ...createUi(), panel: 'order', orderId: 2 }, 'close', '', { opener }), opener);
 });
 
 test('a short portrait screen gets the wide room, with the same controls', () => {
