@@ -1,3 +1,4 @@
+import { albumDrawing } from './art/album.js';
 import { isAside } from './frame.js';
 
 export const FRAME_KEY = 'rosmarino.frame';
@@ -45,8 +46,8 @@ export function writeFrame(storage, frame) {
   }
 }
 
-/** The shape of #app: `landscape` when wider than tall, `short` when the upright dining room would be too small to touch. */
-export const readShape = (width, height) => ({ landscape: width > height, short: height <= SHORT_HEIGHT });
+/** The shape of #app: `landscape` when wider than tall, `short` when the upright dining room would be too small to touch, `albumDrawing` the upright drawing of the album. */
+export const readShape = (width, height) => ({ landscape: width > height, short: height <= SHORT_HEIGHT, albumDrawing: albumDrawing(width, height) });
 
 const centerOf = ({ x, y, width, height }) => [x + width / 2, y + height / 2];
 const halfAlong = ({ width, height }, [stepX, stepY]) => Math.abs(width * stepX + height * stepY) / 2;
@@ -76,7 +77,7 @@ export function nextFocus(current, targets, key) {
 
 /**
  * Starts the frame around #app: Telefono/Console choice, cross, A and B.
- * `onResize({ landscape, short })` runs at once and whenever one of the two changes.
+ * `onResize({ landscape, short, albumDrawing })` runs at once and whenever one of them changes.
  * `onBack()` runs for B when no box is open.
  */
 export function createDevice({ root, storage, onBack, onResize }) {
@@ -91,7 +92,7 @@ export function createDevice({ root, storage, onBack, onResize }) {
 
   const measure = () => {
     const current = readShape(app.clientWidth, app.clientHeight);
-    if (current.landscape === shape.landscape && current.short === shape.short) return;
+    if (Object.keys(current).every((key) => current[key] === shape[key])) return;
     shape = current;
     onResize(shape);
   };

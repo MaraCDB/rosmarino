@@ -858,7 +858,7 @@ test('an order too dear brings the hint for another customer, in the speech and 
   const html = show(state, { orderId: 1, panel: 'order' });
   assert.equal(speechOf(html), `<b>Nonna Regina</b> Per Marina ti mancano 6 cose. ${hint}`);
   const box = html.slice(html.indexOf('role="dialog"'));
-  assert.ok(box.includes(hint) && box.indexOf(hint) < box.indexOf('class="order"'));
+  assert.ok(box.includes(`<b>Nonna Regina</b> ${hint}`) && box.indexOf(hint) < box.indexOf('class="order"'));
   assert.doesNotMatch(show(state, { orderId: 2, panel: 'order' }), /Intanto/);
 });
 
@@ -1019,7 +1019,7 @@ test('the pages of a tab show every card once, in both shapes', () => {
 
 test('a short portrait screen has the pages of the wide one, with bigger letters', () => {
   const state = placeWith('collezione');
-  const [short, wide] = [{ short: true }, { landscape: true }].map((ui) => show(state, ui));
+  const [short, wide] = [{ albumDrawing: 'short' }, { landscape: true, albumDrawing: 'short' }].map((ui) => show(state, ui));
   assert.deepEqual(cardsOf(short), cardsOf(wide));
   assert.match(short, /font-size="22\.4"/);
   assert.doesNotMatch(wide, /font-size="22\.4"/);

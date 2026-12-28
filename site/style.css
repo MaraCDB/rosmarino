@@ -41,7 +41,7 @@ button:disabled { cursor: default; }
 .portrait[data-bubble="above"] .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .portrait[data-bubble="above"] .speech { position: relative; top: 0; left: 0; margin: 66px 12px 0; justify-self: center; }
 .portrait:is([data-place="trattoria"], [data-place="servizio"]) .scene { position: relative; margin-top: calc(78px - 26cqh); }
-.portrait:is([data-place="orto"], [data-place="spesa"], [data-place="dispensa"], [data-place="collezione"]) .scene { position: relative; margin-top: calc(62px - 20cqh); }
+.portrait:is([data-place="orto"], [data-place="spesa"], [data-place="dispensa"]) .scene { position: relative; margin-top: calc(62px - 20cqh); }
 
 .band { display: grid; gap: 12px; padding: 12px; min-height: 0; }
 .portrait .band { width: 100%; max-width: 464px; margin: 0 auto; padding-bottom: 18px; }
@@ -93,7 +93,7 @@ button:disabled { cursor: default; }
 .tag small { font: 600 12px/1.1 Lexend, system-ui, sans-serif; white-space: normal; text-align: center; }
 .landscape .band .tag:has(small) { gap: 6px; padding: 0; }
 .landscape .band .tag small { font-size: 14px; }
-.portrait[data-place="cucina"] .scene { position: relative; }
+.portrait:is([data-place="cucina"], [data-place="collezione"]) .scene { position: relative; }
 .cooking { position: relative; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .cooking svg { position: absolute; inset: 0; }
 .cooking [role="button"] [data-hit] { fill: transparent !important; }

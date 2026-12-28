@@ -9,7 +9,7 @@ const WIDE = RIGHT - LEFT;
 const TOP = -900;
 export const WOOD = '#d98f52';
 
-export const scene = (landscape, content) => picture(landscape ? '0 0 600 354' : '0 0 390 640', content, `width="100%" height="100%" preserveAspectRatio="xMidYMax meet" data-shape="${landscape ? 'landscape' : 'portrait'}"`);
+export const scene = (landscape, content, view = landscape ? '0 0 600 354' : '0 0 390 640') => picture(view, content, `width="100%" height="100%" preserveAspectRatio="xMidYMax meet" data-shape="${landscape ? 'landscape' : 'portrait'}"`);
 export const range = (count) => Array.from({ length: count }, (_, index) => index);
 export const wide = (y, height, fill) => `<rect x="${LEFT}" y="${y}" width="${WIDE}" height="${height}" fill="${fill}"/>`;
 

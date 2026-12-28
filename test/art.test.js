@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { BOOKS, COLORS, CUSTOMERS, HAIR_COLORS, HAIR_STYLES, HATS, BOTTOMS, ITEMS, PLANTS, RECIPES, SHOPS, SKINS, TOPS } from '../site/data.js';
-import { albumPlace, cardsPerPage } from '../site/art/album.js';
+import { albumDrawing, albumPlace, cardsPerPage } from '../site/art/album.js';
 import { dishIcon, itemIcon, plantIcon } from '../site/art/food.js';
 import { kitchenScene } from '../site/art/kitchen.js';
 import { customer, player, regina } from '../site/art/people.js';
@@ -32,25 +32,27 @@ const CARDS = {
   chapter: { text: LONG_TEXT }, trophy: { detail: 'Prenditi più di 2 minuti per una ricetta' },
 };
 const TABS = ['piatti', 'clienti', 'ricordi', 'ricettario'].map((id, index) => ({ id, name: id, label: id, selected: index === 0 }));
-const albumOf = (landscape, kind, short) => albumPlace({
-  landscape, short, tabs: TABS, page: 1, pages: 3,
-  entries: Array.from({ length: cardsPerPage(kind, landscape || short) }, (_, index) => ({ kind, label: kind, title: 'Spaghetti al pomodoro', open: index > 0, ...CARDS[kind] })),
+const albumOf = (drawing, kind) => albumPlace({
+  drawing, tabs: TABS, page: 1, pages: 3,
+  entries: Array.from({ length: cardsPerPage(kind, drawing !== 'portrait') }, (_, index) => ({ kind, label: kind, title: 'Spaghetti al pomodoro', open: index > 0, ...CARDS[kind] })),
 });
-const albumsOf = (landscape, short = false) => [...Object.keys(CARDS).map((kind) => albumOf(landscape, kind, short)), albumPlace({ landscape, short, tabs: TABS, page: 0, pages: 1, entries: [], empty: LONG_TEXT })];
+const albumsOf = (drawing) => [...Object.keys(CARDS).map((kind) => albumOf(drawing, kind)), albumPlace({ drawing, tabs: TABS, page: 0, pages: 1, entries: [], empty: LONG_TEXT })];
 const places = [false, true].flatMap((landscape) => [
   diningRoom({ landscape, seats: SEATS, playerLook: LOOK, stains: 2 }),
   gardenPlace({ landscape, plots: PLOTS }),
   ...Object.keys(SHOPS).map((shop) => shopPlace({ landscape, shop, shelves: shelvesOf(shop) })),
   pantryPlace({ landscape, shelves: IDS.map((id, count) => ({ id, count })) }),
-  ...albumsOf(landscape),
+  ...albumsOf(landscape ? 'landscape' : 'portrait'),
 ]);
-const shortAlbums = albumsOf(false, true);
+const shortAlbums = albumsOf('short');
+const lowAlbums = albumsOf('low');
 const kitchenSteps = [false, true].flatMap((landscape) => Object.entries(RECIPES).flatMap(([recipe, { steps }]) => steps.map((step) => ({
   recipe, step, drawings: Array.from({ length: step.count + 1 }, (_, taps) => kitchenScene(step.scene, { recipe, taps, total: step.count, landscape })),
 }))));
 const everyDrawing = [
   ...places,
   ...shortAlbums,
+  ...lowAlbums,
   ...kitchenSteps.flatMap(({ drawings }) => drawings),
   ...Object.keys(RECIPES).map(dishIcon),
   ...MOODS.flatMap((mood) => [regina({ mood }), ...Object.keys(CUSTOMERS).map((id) => customer(id, { mood }))]),
@@ -111,7 +113,7 @@ test('every place offers its objects in both shapes', () => {
     assert.equal(values(dining, 'regina').length, 1);
     assert.equal(values(dining, 'wardrobe').length, 1);
     assert.deepEqual(values(garden, 'plant'), Object.keys(PLANTS));
-    const albums = rest.splice(-albumsOf(false).length);
+    const albums = rest.splice(-albumsOf('portrait').length);
     albums.forEach((album, index) => {
       assert.deepEqual(values(album, 'tab'), TABS.map(({ id }) => id));
       assert.deepEqual(values(album, 'page'), index < albums.length - 1 ? ['previous', 'next'] : []);
@@ -170,7 +172,8 @@ test('the corner tags of a wide phone leave the sun and the windows free', () =>
 const PORTRAIT_PHONE = 351 / 390;
 const SMALLEST_CONSOLE = 374 / 600;
 const SHORT_PHONE = 336 / 600;
-const shapes = [[places.slice(0, places.length / 2), PORTRAIT_PHONE, 1], [places.slice(places.length / 2), SMALLEST_CONSOLE, 1], [shortAlbums, SHORT_PHONE, 0]];
+const LOW_WINDOW = 426 / 600;
+const shapes = [[places.slice(0, places.length / 2), PORTRAIT_PHONE, 1], [places.slice(places.length / 2), SMALLEST_CONSOLE, 1], [shortAlbums, SHORT_PHONE, 0], [lowAlbums, LOW_WINDOW, 0]];
 
 test('garden, shop, pantry and album texts stay readable on the smallest screens', () => {
   shapes.forEach(([drawings, scale, dining]) => drawings.slice(dining).forEach((drawing) => {
@@ -211,6 +214,21 @@ test('touch areas are at least 44 pixels and never overlap', () => {
       areas.slice(index + 1).forEach((other) => assert.ok(!overlap(area, other, 0.01), JSON.stringify([area, other])));
     });
   }));
+});
+
+test('the album fits its drawing: nothing to touch lies outside the visible part', () => {
+  ['portrait', 'short', 'low', 'landscape'].forEach((drawing) => albumsOf(drawing).forEach((album) => {
+    const [left, top, width, height] = numbers(album.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/));
+    touchAreas(album).forEach((area) => assert.ok(area.left >= left && area.top >= top && area.right <= left + width && area.bottom <= top + height, `${drawing} ${JSON.stringify(area)}`));
+  }));
+});
+
+test('the album drawing follows the space of the upright screen, not its height alone', () => {
+  const drawings = {
+    '360x641': 'short', '360x680': 'short', '360x720': 'short', '360x800': 'portrait', '375x667': 'short', '375x812': 'portrait', '412x732': 'short', '320x568': 'short',
+    '375x500': 'low', '450x500': 'low', '375x548': 'short', '500x560': 'short', '560x600': 'short', '600x640': 'short', '768x1024': 'portrait',
+  };
+  Object.entries(drawings).forEach(([size, drawing]) => assert.equal(albumDrawing(...size.split('x').map(Number)), drawing, size));
 });
 
 const foodsOf = (recipeId) => new Set([dishIcon(recipeId), ...kitchenSteps.filter(({ recipe }) => recipe === recipeId).flatMap(({ drawings }) => drawings)]

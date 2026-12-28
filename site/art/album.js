@@ -13,8 +13,19 @@ const ROWS = {
   portrait: { dish: 3, customer: 2, keepsake: 3, chapter: 2, trophy: 4 },
   landscape: { dish: 2, customer: 1, keepsake: 2, chapter: 1, trophy: 2 },
 };
+const LANDSCAPE = {
+  view: [0, 0, 600, 354],
+  size: 17.8, titleSize: 17.8, tabSize: 17.8, buttonSize: 19,
+  tabs: { x: 73, y: 0, height: 76, widths: [72, 78, 82, 106] },
+  book: { x: 6, y: 80, width: 588, height: 268 },
+  content: { y: 94, height: 188, width: 268 },
+  button: { y: 278, width: 134, height: 76, margin: 12, pill: 42 },
+  garlandTop: -84,
+};
+const WIDE_TABS = [130, 138, 142, 170];
 const SHAPES = {
   portrait: {
+    view: [0, 106, 390, 534],
     size: 12.8, titleSize: 13.6, tabSize: 13, buttonSize: 17,
     tabs: { x: 5, y: 112, height: 60, widths: [88, 90, 92, 110] },
     book: { x: 5, y: 176, width: 380, height: 450 },
@@ -22,17 +33,12 @@ const SHAPES = {
     button: { y: 562, width: 124, height: 58, margin: 12, pill: 42 },
     garlandTop: 0,
   },
-  landscape: {
-    size: 17.8, titleSize: 17.8, tabSize: 17.8, buttonSize: 19,
-    tabs: { x: 73, y: 0, height: 76, widths: [72, 78, 82, 106] },
-    book: { x: 6, y: 80, width: 588, height: 268 },
-    content: { y: 94, height: 188, width: 268 },
-    button: { y: 278, width: 134, height: 76, margin: 12, pill: 42 },
-    garlandTop: -84,
-  },
+  landscape: LANDSCAPE,
+  low: { ...LANDSCAPE, view: [0, -4, 600, 358], tabs: { x: 10, y: 0, height: 76, widths: WIDE_TABS } },
   short: {
+    view: [0, -180, 600, 534],
     size: 22.4, titleSize: 22.4, tabSize: 22.4, buttonSize: 23,
-    tabs: { x: 10, y: -176, height: 90, widths: [130, 138, 142, 170] },
+    tabs: { x: 10, y: -176, height: 90, widths: WIDE_TABS },
     book: { x: 6, y: -82, width: 588, height: 430 },
     content: { y: -66, height: 324, width: 268 },
     button: { y: 258, width: 168, height: 90, margin: 12, pill: 60 },
@@ -43,6 +49,21 @@ const shapeName = (landscape) => (landscape ? 'landscape' : 'portrait');
 
 /** How many cards of a kind fit on the two leaves of the open book. */
 export const cardsPerPage = (kind, landscape) => ROWS[shapeName(landscape)][kind] * 2;
+
+const UPRIGHT_DRAWINGS = ['portrait', 'short', 'low'];
+const LEAST_TOUCH = 44;
+const STAGE_EDGES = 24;
+const LOW_SCREEN = 600;
+const spaceUnderSpeech = (width, height) => [width - STAGE_EDGES, height - (height <= LOW_SCREEN ? 280 : 338)];
+const smallestTouch = ({ view: [, , viewWidth, viewHeight], tabs, button }, [width, height]) => Math.min(width / viewWidth, height / viewHeight) * Math.min(tabs.height, button.height, ...tabs.widths);
+
+/** The upright drawing of the album for an #app of this size: the first one with touch areas of at least 44 px under a long speech, else the one with the largest. */
+export const albumDrawing = (width, height) => {
+  const space = spaceUnderSpeech(width, height);
+  const touches = UPRIGHT_DRAWINGS.map((name) => smallestTouch(SHAPES[name], space));
+  const enough = touches.findIndex((touch) => touch >= LEAST_TOUCH);
+  return UPRIGHT_DRAWINGS[enough < 0 ? touches.indexOf(Math.max(...touches)) : enough];
+};
 
 const STAR = 'M0-9L2.6-3.2L9-2.6L4.2 1.8L5.6 8L0 4.8L-5.6 8L-4.2 1.8L-9-2.6L-2.6-3.2Z';
 const starRow = (stars) => range(3).map((index) => at((index - 1) * 22, 0, path(STAR, index < stars ? '#ffc629' : '#efe6d2', line(2.6, index < stars ? INK : '#8d86a0')))).join('');
@@ -160,12 +181,12 @@ const emptyLeaves = (sentence, { content: { y, height, width }, book, size }, la
 /**
  * The collection: a book open on a table. tabs: [{ id, name, label, selected }], four of them.
  * entries: [{ kind, label, title, note, detail, text, stars, open, recipe, customer }], one kind at a time and at most `cardsPerPage`.
- * `short` is for an upright but low screen: the pages of the wide drawing in a taller book with bigger letters.
+ * `drawing` is 'landscape' or the answer of `albumDrawing`: all but 'portrait' have the pages of the wide one.
  * `page` counts from 0; `empty` is the sentence of a page without entries.
  */
-export const albumPlace = ({ landscape = false, short = false, tabs, entries, page, pages, empty }) => {
-  const isWide = landscape || short;
-  const shape = SHAPES[short && !landscape ? 'short' : shapeName(landscape)];
+export const albumPlace = ({ drawing = 'portrait', tabs, entries, page, pages, empty }) => {
+  const isWide = drawing !== 'portrait';
+  const shape = SHAPES[drawing];
   const { book, content } = shape;
   const rows = entries.length ? ROWS[shapeName(isWide)][entries[0].kind] : 1;
   const middle = book.x + book.width / 2;
@@ -177,5 +198,5 @@ export const albumPlace = ({ landscape = false, short = false, tabs, entries, pa
     + garland(shape.garlandTop) + (isWide ? lamp(-70, 60, '#ef4f3c') + lamp(670, 60, '#ffc629') : '')
     + tableTop(isWide) + tabsOf(tabs, shape) + bookOf(book) + (empty ? emptyLeaves(empty, shape, isWide) : cards + spare)
     + (pages > 1 ? pageTag(middle, shape, `${page + 1} di ${pages}`) : '')
-    + (page > 0 ? pageButton('previous', shape) : '') + (page < pages - 1 ? pageButton('next', shape) : ''));
+    + (page > 0 ? pageButton('previous', shape) : '') + (page < pages - 1 ? pageButton('next', shape) : ''), shape.view.join(' '));
 };

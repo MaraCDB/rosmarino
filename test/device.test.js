@@ -29,9 +29,9 @@ test('full screen is asked at once and a refusal is ignored', async () => {
 });
 
 test('the shape tells wide from tall and short from high', () => {
-  assert.deepEqual(readShape(812, 375), { landscape: true, short: true });
-  assert.deepEqual(readShape(375, 640), { landscape: false, short: true });
-  assert.deepEqual(readShape(375, 641), { landscape: false, short: false });
+  assert.deepEqual(readShape(812, 375), { landscape: true, short: true, albumDrawing: 'low' });
+  assert.deepEqual(readShape(375, 640), { landscape: false, short: true, albumDrawing: 'short' });
+  assert.deepEqual(readShape(375, 812), { landscape: false, short: false, albumDrawing: 'portrait' });
 });
 
 test('right moves to the nearest object on the right', () => {

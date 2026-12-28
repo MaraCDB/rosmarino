@@ -8,7 +8,6 @@ const RIPE_STAGE = 3;
 const PANTRY_GIFT_EVERY = 5;
 const STORY_VISITS = 3;
 export const PANTRY_GIFT_AMOUNT = 3;
-/** What every star of a dish adds to the price of a portion. */
 export const COINS_PER_STAR = 3;
 const SPLASH_CHANCE = 0.5;
 const FAST_SECONDS = 20;

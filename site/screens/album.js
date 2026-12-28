@@ -92,10 +92,10 @@ export function albumPages(state, tab, env, landscape = false) {
   return pages.length ? pages : [[]];
 }
 
-const isWide = ({ landscape, short }) => landscape || short;
+const drawingOf = ({ landscape, albumDrawing }) => (landscape ? 'landscape' : albumDrawing);
 const openPages = (state, { albumTab, albumPage, ...ui }, env) => {
   const tab = albumTab ?? FIRST_TAB;
-  const pages = albumPages(state, tab, env, isWide(ui));
+  const pages = albumPages(state, tab, env, drawingOf(ui) !== 'portrait');
   return { tab, pages, page: Math.min(albumPage, pages.length - 1) };
 };
 
@@ -111,8 +111,7 @@ export function render(state, ui, env) {
     message: [message(state), pages.length > 1 && `Pagina ${page + 1} di ${pages.length}.`.replaceAll(' ', '\u00a0'), ui.message].filter(Boolean).join(' '),
     landscape: ui.landscape,
     scene: albumPlace({
-      landscape: ui.landscape,
-      short: ui.short,
+      drawing: drawingOf(ui),
       tabs: Object.entries(TABS).map(([id, { name: tabName, label: tabLabel = tabName }]) => ({ id, name: tabName, label: tabLabel, selected: id === tab })),
       entries: pages[page],
       page,
