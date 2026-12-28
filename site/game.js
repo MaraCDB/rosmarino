@@ -1,5 +1,5 @@
 import { TROPHIES } from './data.js';
-import { createDevice, enterFullScreen, isEmbedded } from './device.js';
+import { createDevice, enterFullScreen, isEmbedded, saveForOffline } from './device.js';
 import { isAside } from './frame.js';
 import { START, awardTrophies, fillOrders, isStepDone, leaveKitchen, lendCoins } from './rules.js';
 import { createStore } from './save.js';
@@ -208,4 +208,5 @@ export function startGame() {
       draw();
     },
   });
+  saveForOffline({ embedded: ui.embedded, protocol: location.protocol, serviceWorker: navigator.serviceWorker });
 }

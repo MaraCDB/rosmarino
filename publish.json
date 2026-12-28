@@ -1,0 +1,9 @@
+{
+  "output": "site",
+  "card": {
+    "name": "Ristorante Rosmarino",
+    "logo": "assets/logo-card.webp",
+    "color": "#F59A4C",
+    "inDevelopment": true
+  }
+}

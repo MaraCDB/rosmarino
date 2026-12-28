@@ -28,6 +28,11 @@ export async function enterFullScreen(page) {
 /** True when the address says that the game is shown inside another page. */
 export const isEmbedded = (hash) => EMBEDDED.test(hash);
 
+/** Registers the offline copy of the game, unless the game is embedded, was opened from a local file or the browser has no service worker. A refusal is ignored. */
+export const saveForOffline = ({ embedded, protocol, serviceWorker }) => {
+  if (!embedded && protocol.startsWith('http')) serviceWorker?.register('sw.js').catch(() => {});
+};
+
 /** The frame chosen for the computer: 'phone' unless 'console' was saved. */
 export function readFrame(storage) {
   try {
