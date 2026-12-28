@@ -57,7 +57,7 @@ export function perform(state, ui, env, action, value) {
   const news = [];
   if (!WITHOUT_LOANS.includes(state.view) && lendCoins(state)) news.push('Nonna Regina ti presta qualche monetina.');
   const trophies = awardTrophies(state).map((id) => TROPHIES.find((trophy) => trophy.id === id).name);
-  if (trophies.length) news.push(`${trophies.length > 1 ? 'Traguardi' : 'Traguardo'}: ${trophies.join(', ')}.`);
+  if (trophies.length) news.push(trophies.length > 1 ? `Hai vinto ${trophies.length} trofei! Guardali nella Collezione.` : `Traguardo: ${trophies[0]}.`);
   ui.message = [ui.message, ...news].filter(Boolean).join(' ');
 }
 
@@ -128,6 +128,11 @@ const openStorage = () => {
   }
 };
 
+const HIDDEN_LEAST = 4;
+
+/** True when something is still hidden below the visible part of a scrolling element. */
+export const hasMoreBelow = ({ scrollHeight, scrollTop, clientHeight }) => scrollHeight - scrollTop - clientHeight > HIDDEN_LEAST;
+
 /** Starts the game in the page. */
 export function startGame() {
   const app = document.querySelector('#app');
@@ -142,10 +147,12 @@ export function startGame() {
 
   const controlsOf = (root) => [...root.querySelectorAll('[data-action]:not(:disabled)')];
   const findAction = (root, control) => controlsOf(root).find(isControl(control));
+  const markMoreBelow = () => app.querySelectorAll('.landscape .band .speech').forEach((element) => element.toggleAttribute('data-more', hasMoreBelow(element)));
   const draw = (pressed, previousView = state.view, isKey = false) => {
     const focused = app.contains(document.activeElement) ? document.activeElement : null;
     const hadSheet = app.querySelector('.sheet') !== null;
     app.innerHTML = renderScreen(state, ui, env);
+    markMoreBelow();
     const sheet = app.querySelector('.sheet');
     if (sheet) app.querySelector('.frame').inert = true;
     if (sheet && !hadSheet) opener = pressed;
@@ -163,6 +170,9 @@ export function startGame() {
   const act = createAct({ state, ui, env, save: () => store.save(state), draw, showTurns: () => kitchen.showTurns(app, state) });
   const wasStirring = kitchen.followStir(app, ui, (time) => act('tap', 'stir', time, { isStirring: true }));
 
+  app.addEventListener('scroll', markMoreBelow, true);
+  new ResizeObserver(markMoreBelow).observe(app);
+  document.fonts.ready.then(markMoreBelow);
   app.addEventListener('click', ({ target, timeStamp, detail }) => {
     const isKey = detail === 0;
     if (!isKey && wasStirring()) return;

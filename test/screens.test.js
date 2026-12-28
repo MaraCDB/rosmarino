@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { TAP_ANGLE, stirTool } from '../site/art/kitchen.js';
 import { CUSTOMERS, ITEMS, PLANTS, RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
-import { controlAfterBox, controlAfterDraw, createAct, createUi, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
+import { controlAfterBox, controlAfterDraw, createAct, createUi, hasMoreBelow, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
 import { START, currentStep, isStepDone, startCooking } from '../site/rules.js';
 import { createState, createStore } from '../site/save.js';
 import { albumPages } from '../site/screens/album.js';
@@ -99,6 +99,35 @@ test('the band always shows the same five places and marks the open one', () => 
     const state = stateWith({ view, name: 'Mara', orders: [orderOf({ spaghetti: 1 })], rec: 'spaghetti', oid: 1, qty: 1, step: 2, n: 1, bill: billOf() });
     assert.deepEqual(placesOf(show(state)), []);
   }
+});
+
+test('the menu is the last thing of the band in the five places, right after the big button', () => {
+  const mainAction = { action: 'cook', label: 'Cucina' };
+  for (const landscape of [false, true]) {
+    const bandOf = (options) => {
+      const html = frame({ place: 'trattoria', title: 'Luogo', message: 'Ciao', scene: '', landscape, ...options });
+      return html.slice(html.indexOf('<div class="band">'));
+    };
+    assert.match(bandOf({ mainAction }), /Cucina<\/button><nav class="places"[^]*<\/nav><\/div>\n<\/div>$/);
+    assert.match(bandOf({}), /<\/nav><\/div>\n<\/div>$/);
+    assert.match(bandOf({ controls: '<i></i>', mainAction }), /<i><\/i><button class="main"/);
+  }
+});
+
+test('one trophy is told by name, more than one by number', () => {
+  const newsOf = (changes) => {
+    const ui = createUi();
+    perform(placeWith('trattoria', changes), ui, env, 'close', '');
+    return ui.message;
+  };
+  assert.match(newsOf({ served: 1, coins: 90 }), /^Traguardo: Primo cliente\.$/);
+  assert.match(newsOf({ served: 10, coins: 90 }), /^Hai vinto 2 trofei! Guardali nella Collezione\.$/);
+});
+
+test('the sign for more text shows only while something is hidden below', () => {
+  assert.equal(hasMoreBelow({ scrollHeight: 200, scrollTop: 0, clientHeight: 100 }), true);
+  assert.equal(hasMoreBelow({ scrollHeight: 200, scrollTop: 98, clientHeight: 100 }), false);
+  assert.equal(hasMoreBelow({ scrollHeight: 100, scrollTop: 0, clientHeight: 100 }), false);
 });
 
 test('every screen has one full-screen button, after the house and the coins', () => {
