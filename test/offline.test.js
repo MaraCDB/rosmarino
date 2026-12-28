@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
@@ -7,7 +8,20 @@ import { saveForOffline } from '../site/device.js';
 const SITE = new URL('../site/', import.meta.url);
 const SCOPE = 'https://lab.example/rosmarino/';
 const source = readFileSync(new URL('sw.js', SITE), 'utf8');
-const currentCache = source.match(/const CACHE = '([^']+)'/)[1];
+const PUBLISHED = 'origin/main';
+const cacheNameOf = (worker) => worker.match(/const CACHE = '([^']+)'/)?.[1];
+const currentCache = cacheNameOf(source);
+
+const needsNewCache = ({ changedFiles, publishedWorker, worker }) => changedFiles.length > 0
+  && publishedWorker !== null && cacheNameOf(publishedWorker) === cacheNameOf(worker);
+
+const git = (...parameters) => {
+  try {
+    return execFileSync('git', parameters, { cwd: new URL('../', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return null;
+  }
+};
 
 const siteFiles = (folder = '') => readdirSync(new URL(folder, SITE), { withFileTypes: true })
   .flatMap((entry) => (entry.isDirectory() ? siteFiles(`${folder}${entry.name}/`) : [`${folder}${entry.name}`]));
@@ -125,6 +139,29 @@ test('an installation interrupted after a few files leaves the previous version 
   await next.send('activate');
   assert.deepEqual([...stores.keys()], ['rosmarino-next']);
   assert.deepEqual(await answersOf(next), next.added.map(({ url }) => `new ${url}`));
+});
+
+test('a new cache name is needed only when published files change under the same name', () => {
+  const worker = (name) => `const CACHE = '${name}';`;
+  const publication = { changedFiles: ['site/game.js'], publishedWorker: worker('rosmarino-1'), worker: worker('rosmarino-1') };
+  assert.equal(needsNewCache(publication), true);
+  assert.equal(needsNewCache({ ...publication, worker: worker('rosmarino-2') }), false);
+  assert.equal(needsNewCache({ ...publication, changedFiles: [] }), false);
+  assert.equal(needsNewCache({ ...publication, publishedWorker: null }), false);
+});
+
+test('changes to the published site come with a new cache name', (context) => {
+  if (git('rev-parse', '--verify', `${PUBLISHED}^{commit}`) === null) {
+    context.skip(`git or ${PUBLISHED} is not available`);
+    return;
+  }
+  const changedFiles = [git('diff', '--name-only', PUBLISHED, '--', 'site'), git('ls-files', '--others', '--exclude-standard', '--', 'site')]
+    .flatMap((list) => list.split('\n').filter(Boolean));
+  const publishedWorker = git('show', `${PUBLISHED}:site/sw.js`);
+  assert.ok(
+    !needsNewCache({ changedFiles, publishedWorker, worker: source }),
+    `site/ differs from ${PUBLISHED}: raise the number of CACHE in site/sw.js, now ${currentCache}. Changed: ${changedFiles.join(', ')}`,
+  );
 });
 
 test('the offline copy is not registered inside another page or from a local file', () => {
