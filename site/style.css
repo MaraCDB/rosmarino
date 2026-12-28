@@ -92,8 +92,8 @@ button:disabled { cursor: default; }
 .logo img { width: min(100%, 480px); height: auto; }
 .portrait .logo img { width: min(100%, 480px, 46cqh); }
 .landscape .logo img { width: min(100%, 390px); }
-.lab { justify-self: center; display: grid; place-items: center; min-height: 44px; padding: 0 18px; color: #fff; font-weight: 600; text-underline-offset: 4px; }
-[data-place="title"] .lab { order: 2; }
+.asides { order: 2; display: flex; flex-wrap: wrap; justify-content: center; }
+.lab { display: grid; place-items: center; min-height: 44px; padding: 0 10px; background: none; color: #fff; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 
 .dressing { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 8px; padding: 62px 12px 12px; background: linear-gradient(#ffdf9f 72%, #e9a86a 72%); }
 .figure { height: 100%; min-height: 0; }

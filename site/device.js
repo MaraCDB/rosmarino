@@ -11,6 +11,9 @@ const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], Ar
 const NEAREST_STEP = 6;
 const SIDE_WEIGHT = 2.2;
 
+/** True when the address says that the game is shown inside another page. */
+export const isEmbedded = (hash) => EMBEDDED.test(hash);
+
 /** The frame chosen for the computer: 'phone' unless 'console' was saved. */
 export function readFrame(storage) {
   try {
@@ -68,7 +71,7 @@ export function createDevice({ root, storage, onBack, onResize }) {
   const versions = root.querySelector('#versions');
   const phone = matchMedia(PHONE_QUERY);
   const wideScreen = matchMedia(CONSOLE_QUERY);
-  const embedded = EMBEDDED.test(location.hash);
+  const embedded = isEmbedded(location.hash);
   let choice = readFrame(storage);
   let shape = {};
 

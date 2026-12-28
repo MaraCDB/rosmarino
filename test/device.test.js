@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FRAME_KEY, nextFocus, readFrame, readShape, writeFrame } from '../site/device.js';
+import { FRAME_KEY, isEmbedded, nextFocus, readFrame, readShape, writeFrame } from '../site/device.js';
 
 const square = (x, y) => ({ x, y, width: 50, height: 50 });
 const blockedStorage = {
   getItem() { throw new Error('blocked'); },
   setItem() { throw new Error('blocked'); },
 };
+
+test('only the two known addresses mean that the game is inside another page', () => {
+  assert.deepEqual(['#incorporato', '#console', '', '#altro'].map(isEmbedded), [true, true, false, false]);
+});
 
 test('the shape tells wide from tall and short from high', () => {
   assert.deepEqual(readShape(812, 375), { landscape: true, short: true });

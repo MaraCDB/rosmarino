@@ -5,7 +5,7 @@ import { CUSTOMERS, ITEMS, PLANTS, RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
 import { controlAfterBox, controlAfterDraw, createAct, createUi, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
 import { START, currentStep, isStepDone, startCooking } from '../site/rules.js';
-import { createState } from '../site/save.js';
+import { createState, createStore } from '../site/save.js';
 import { albumPages } from '../site/screens/album.js';
 import { createStir, followStir } from '../site/screens/kitchen.js';
 
@@ -22,6 +22,40 @@ test('title says Gioca for a new game and Continua for a saved one', () => {
   const saved = show(stateWith({ name: 'Mara' }));
   assert.match(saved, /data-value="trattoria">Continua</);
   assert.doesNotMatch(saved, /Gioca/);
+});
+
+test('only a saved game outside other pages can restart, after a box', () => {
+  const saved = stateWith({ name: 'Mara' });
+  assert.match(show(saved), /data-action="askRestart"[^>]*>Ricomincia da capo</);
+  assert.doesNotMatch(show(createState()), /Ricomincia/);
+  assert.doesNotMatch(show(saved, { embedded: true }), /Ricomincia/);
+  assert.doesNotMatch(show(saved), /role="dialog"/);
+  const box = show(saved, { panel: 'restart' });
+  assert.match(box, /<h2>Vuoi davvero ricominciare\?<\/h2>/);
+  assert.match(box, /Perdi monete, piatti e ricordi\./);
+  assert.match(box, /class="main" data-action="close" data-value="" data-close>No, continuo</);
+  assert.match(box, /class="choice" data-action="restart" data-value="">Sì, da capo</);
+  assert.equal(countOf(box, /data-close/g), 1);
+});
+
+test('a restart leaves nothing of the old game and is saved at once', () => {
+  const values = new Map();
+  const store = createStore({ getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) });
+  const state = stateWith({ name: 'Mara', coins: 90, done: 12, extra: 1, orders: [orderOf({ spaghetti: 1 })] });
+  store.save(state);
+  const ui = { ...createUi(), landscape: true, shop: 'fer', panel: 'restart' };
+  const act = createAct({ state, ui, env, save: () => store.save(state), draw() {}, showTurns() {} });
+  act('close', '', 1000);
+  assert.deepEqual([state.name, state.coins, ui.panel], ['Mara', 90, null]);
+  act('askRestart', '', 2000);
+  act('restart', '', 2249);
+  assert.deepEqual([state.name, ui.panel], ['Mara', 'restart']);
+  act('restart', '', 2250);
+  assert.deepEqual(state, createState());
+  assert.deepEqual(store.load(), createState());
+  assert.deepEqual(ui, { ...createUi(), landscape: true });
+  assert.match(show(state, ui), />Gioca</);
+  assert.doesNotMatch(show(state, ui), /Ricomincia|role="dialog"/);
 });
 
 test('name is escaped', () => {

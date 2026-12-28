@@ -1,5 +1,5 @@
 import { TROPHIES } from './data.js';
-import { createDevice } from './device.js';
+import { createDevice, isEmbedded } from './device.js';
 import { isAside } from './frame.js';
 import { START, awardTrophies, fillOrders, isStepDone, leaveKitchen, lendCoins } from './rules.js';
 import { createStore } from './save.js';
@@ -40,7 +40,7 @@ const sharedActions = {
 
 /** What the screens remember while the page is open; never saved. */
 export const createUi = () => ({
-  landscape: false, short: false, message: '', speaker: '', panel: null, orderId: null, shop: 'ali', itemId: null, albumTab: null, albumPage: 0, lookPart: 'skin', toolAngle: 0,
+  landscape: false, short: false, embedded: false, message: '', speaker: '', panel: null, orderId: null, shop: 'ali', itemId: null, albumTab: null, albumPage: 0, lookPart: 'skin', toolAngle: 0,
 });
 
 /** The HTML of the current screen; it changes neither the game nor the interface. */
@@ -135,7 +135,7 @@ export function startGame() {
   const storage = openStorage();
   const store = createStore(storage);
   const state = store.load();
-  const ui = createUi();
+  const ui = { ...createUi(), embedded: isEmbedded(location.hash) };
   const env = { random: Math.random, month: () => new Date().getMonth(), now: Date.now, start: START };
   let opener;
   state.name = character.cleanName(state.name);
