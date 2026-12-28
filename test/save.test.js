@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SAVE_KEY, createState, createStore, readState } from '../site/save.js';
 import {
-  START, buy, fillOrders, lendCoins, missingFor, nextStep, priceOf, shopStock, startCooking, tapStep, tendPlant,
+  START, buy, fillOrders, isRecipeOpen, lendCoins, missingFor, nextStep, priceOf, shopStock, startCooking, tapStep, tendPlant,
 } from '../site/rules.js';
 import { loadOldGame } from './old-game.js';
 
@@ -53,6 +53,18 @@ test('a game saved by the old version opens equal', () => {
   assert.ok(Object.keys(state.got).length > 1 && Object.keys(state.tro).length > 1);
   assert.deepEqual(state.orders, saved.orders.map((entry, seat) => ({ ...entry, seat })));
   assert.deepEqual([state.view, state.step, state.n, state.bill], ['title', 0, 0, null]);
+});
+
+test('a game saved by the published version keeps every value and owns only the pizza', () => {
+  const published = {
+    ...plain(createState()), name: 'Mara', coins: 130, done: 9, served: 9, seq: 9, got: { pizza: 1 }, stars: { pizza: 3, insalata: 2 },
+    made: { pizza: 2, insalata: 7 }, inv: { padella: 1, mozzarella: 1, lievito: 2 }, crop: { pomodori: 4 }, orders: [order({ items: { pizza: 1 }, seat: 0 })],
+  };
+  const state = read(published);
+  assert.deepEqual(plain(state), published);
+  const env = { random: () => 0.4, month: () => 5, now: () => 0, start: START };
+  assert.deepEqual(['pizza', 'polpette', 'gelato', 'lasagne'].map((id) => isRecipeOpen(state, id, env)), [true, false, false, false]);
+  assert.deepEqual(['carne', 'latte'].filter((id) => shopStock(state, 'ali', env).includes(id)), []);
 });
 
 test('a v2:0 save multiplies tomatoes by 4 and strawberries by 6', () => {

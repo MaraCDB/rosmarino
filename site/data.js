@@ -15,12 +15,17 @@ export const ITEMS = {
   scolapasta: { name: 'Scolapasta', price: 4, shop: 'cas', doses: 1 },
   mozzarella: { name: 'Mozzarella', price: 3, shop: 'ali', doses: 1 },
   lievito: { name: 'Lievito', price: 1, shop: 'ali', doses: 1 },
+  carne: { name: 'Carne macinata', price: 4, shop: 'ali', doses: 1 },
+  latte: { name: 'Latte', price: 2, shop: 'ali', doses: 1 },
 };
 
 export const TOOLS = Object.keys(ITEMS).filter((id) => ITEMS[id].shop === 'cas');
 
 export const BOOKS = {
-  pizza: { name: 'La pizza di Rocco', price: 30, level: 2 },
+  pizza: { name: 'La pizza di Rocco', price: 30, level: 2, note: 'La ricetta di Rocco' },
+  polpette: { name: 'Le polpette di Polpetta', price: 40, level: 2, note: 'La ricetta di Polpetta' },
+  gelato: { name: 'Il gelato di Marina', price: 60, level: 3, note: 'La ricetta di Marina' },
+  lasagne: { name: 'Le lasagne della domenica', price: 80, level: 3, note: 'La ricetta della domenica' },
 };
 
 export const SHOPS = { ali: 'Alimentari', for: 'Forno', cas: 'Casalinghi', lib: 'Libreria' };
@@ -220,6 +225,60 @@ export const RECIPES = {
       step('Taglia i pomodori', 'Taglia', 3, 'cutT'),
       step('Spezza il basilico con le mani', 'Spezza', 3, 'brus'),
       stirStep('L’olio e il sale li mette Nonna Regina. Tu mescola', 'Mescola', 8, 'salad'),
+    ],
+  },
+  polpette: {
+    name: 'Polpette al sugo',
+    article: 'le ',
+    level: 1,
+    gift: 'polpette',
+    need: ['padella', 'carne', 'uova', 'olio', 'sale'],
+    crop: { pomodori: 4, basilico: 1 },
+    pay: 22,
+    ingredients: 'Carne macinata, 1 uovo, olio, sale, 4 pomodori, basilico.',
+    steps: [
+      step('Metti nella ciotola la carne, l’uovo e il sale', 'Aggiungi', 3, 'meat'),
+      stirStep('Impasta con le mani', 'Impasta', 8, 'knead'),
+      step('Fai tante palline con le mani', 'Arrotola', 5, 'balls'),
+      step('Taglia i pomodori', 'Taglia', 4, 'cutT'),
+      stirStep('Cuoci le polpette nel sugo e mescola piano', 'Mescola', 8, 'sauce'),
+      step('Impiatta con il basilico', 'Guarnisci', 2, 'plate'),
+    ],
+  },
+  gelato: {
+    name: 'Gelato alla fragola',
+    article: 'il ',
+    level: 1,
+    gift: 'gelato',
+    need: ['latte', 'zucchero', 'uova'],
+    crop: { fragole: 6 },
+    pay: 26,
+    ingredients: 'Latte, zucchero, 1 uovo, 6 fragole.',
+    steps: [
+      step('Lava le fragole', 'Lava', 3, 'drain'),
+      step('Taglia le fragole', 'Taglia', 4, 'cutF'),
+      stirStep('Mescola latte, uovo e zucchero', 'Mescola', 8, 'beat'),
+      step('Gira la manovella della gelatiera', 'Gira', 5, 'churn'),
+      step('Metti le palline nella coppetta', 'Servi', 3, 'scoop'),
+    ],
+  },
+  lasagne: {
+    name: 'Lasagne',
+    article: 'le ',
+    level: 1,
+    gift: 'lasagne',
+    need: ['teglia', 'mattarello', 'farina', 'uova', 'carne', 'latte', 'olio', 'sale'],
+    crop: { pomodori: 4, basilico: 1 },
+    pay: 34,
+    ingredients: 'Farina, 1 uovo, carne macinata, latte, olio, sale, 4 pomodori, basilico.',
+    steps: [
+      step('Fai la fontana di farina e rompi l’uovo', 'Aggiungi', 2, 'flour'),
+      stirStep('Impasta con le mani', 'Impasta', 8, 'knead'),
+      step('Stendi la sfoglia col mattarello', 'Stendi', 5, 'roll'),
+      step('Taglia i pomodori per il ragù', 'Taglia', 4, 'cutT'),
+      stirStep('Mescola il ragù', 'Mescola', 8, 'sauce'),
+      step('Fai gli strati: sfoglia, ragù e besciamella', 'Aggiungi', 6, 'layers'),
+      step('Inforna: nessun rischio di bruciarle', 'Inforna', 1, 'oven'),
     ],
   },
 };

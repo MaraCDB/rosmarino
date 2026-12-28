@@ -1,11 +1,9 @@
 import { albumPlace, cardsPerPage } from '../art/album.js';
-import { CUSTOMERS, PAGES, RECIPES, STARS, TROPHIES } from '../data.js';
+import { BOOKS, CUSTOMERS, PAGES, RECIPES, STARS, TROPHIES } from '../data.js';
 import { frame } from '../frame.js';
 import { COINS_PER_STAR, dishesToPage, isRecipeKnown, isRecipeOpen, keepsakesOf, nextStarAt, starsFor, visitsToStory } from '../rules.js';
 
 const SECRET = 'Ricetta segreta';
-const PIZZA = 'pizza';
-const PIZZA_NOTE = 'La ricetta di Rocco';
 const EMPTY_KEEPSAKES = `Ancora nessun ricordo. Quando un piatto arriva a ${STARS.slice(0, -1).join(', ')} o ${STARS.at(-1)} porzioni, un cliente ti lascia un dono.`;
 
 const countOf = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -43,11 +41,11 @@ const chapterCard = (state, page) => {
   return labelled({ kind: 'chapter', open: !missing, title: missing ? 'Una pagina di Nonna Regina' : page.title, text }, text);
 };
 
-const pizzaCard = (state, env) => {
-  const open = isRecipeOpen(state, PIZZA, env);
-  const { name, ingredients } = RECIPES[PIZZA];
+const bookCard = (state, [recipe, { note }], env) => {
+  const open = isRecipeOpen(state, recipe, env);
+  const { name, ingredients } = RECIPES[recipe];
   const text = open ? ingredients : 'La racconta un libro: cercalo in libreria.';
-  return labelled({ kind: 'chapter', recipe: PIZZA, open, title: open ? name : SECRET, note: open ? PIZZA_NOTE : '', text }, open && PIZZA_NOTE, text);
+  return labelled({ kind: 'chapter', recipe, open, title: open ? name : SECRET, note: open ? note : '', text }, open && note, text);
 };
 
 const trophyCard = (state, { id, name, goal }) => {
@@ -76,7 +74,7 @@ const TABS = {
     name: 'Ricettario',
     label: 'Ricettario e traguardi',
     message: (state) => `Traguardi: ${TROPHIES.filter(({ id }) => state.tro[id]).length} su ${TROPHIES.length}.`,
-    groups: (state, env) => [[...PAGES.map((page) => chapterCard(state, page)), pizzaCard(state, env)], TROPHIES.map((trophy) => trophyCard(state, trophy))],
+    groups: (state, env) => [[...PAGES.map((page) => chapterCard(state, page)), ...Object.entries(BOOKS).map((book) => bookCard(state, book, env))], TROPHIES.map((trophy) => trophyCard(state, trophy))],
   },
 };
 const [FIRST_TAB] = Object.keys(TABS);

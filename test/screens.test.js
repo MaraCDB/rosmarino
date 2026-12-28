@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TAP_ANGLE, stirTool } from '../site/art/kitchen.js';
-import { CUSTOMERS, ITEMS, PLANTS, RECIPES } from '../site/data.js';
+import { BOOKS, CUSTOMERS, ITEMS, PLANTS, RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
 import { controlAfterBox, controlAfterDraw, createAct, createUi, hasMoreBelow, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
 import { START, currentStep, isStepDone, startCooking } from '../site/rules.js';
@@ -488,7 +488,7 @@ test('eight turns finish the step and extra turns do nothing', () => {
 
 test('every recipe can be cooked from start to finish through the actions', () => {
   const recipeIds = Object.keys(RECIPES);
-  assert.equal(recipeIds.length, 12);
+  assert.equal(recipeIds.length, 15);
   for (const recipeId of recipeIds) {
     const state = cookingWith({ [recipeId]: 2 }, recipeId);
     const ui = createUi();
@@ -909,6 +909,7 @@ test('the hint has the right article for every dish', () => {
   assert.deepEqual(Object.values(dishes).map((text) => text.replace(/^Intanto fai (.*) per il Signor Ugo\.$/, '$1')), [
     'gli spaghetti al pomodoro', 'la bruschetta', 'la frittata di zucchine', 'le tagliatelle al burro', 'la crostata di fragole', 'gli spaghetti al limone',
     'i biscotti delle feste', 'la frittata al basilico', 'la panzanella', 'la zuppa di zucchine', 'la pizza di Rocco', 'l’insalata di pomodori',
+    'le polpette al sugo', 'il gelato alla fragola', 'le lasagne',
   ]);
 });
 
@@ -922,6 +923,25 @@ test('the book shows Preso after buying', () => {
   assert.match(show(state, ui), /La pizza di Rocco, preso/);
   assert.match(mainOf(show(state, ui)), /disabled>Preso/);
   assert.match(show(state, { shop: 'ali' }), /Mozzarella, 3 monete/);
+});
+
+test('the bookshop says that more books come with Chef, until Chef', () => {
+  const words = (done, itemId = null) => speechOf(show(placeWith('spesa', { done }), { shop: 'lib', itemId }));
+  const chefSentence = / Altri libri arrivano quando diventi Chef\.$/;
+  assert.match(words(3), chefSentence);
+  assert.match(words(6), chefSentence);
+  assert.doesNotMatch(words(7), /Altri libri/);
+  assert.doesNotMatch(words(0), /Altri libri/);
+  assert.doesNotMatch(words(3, 'pizza'), /Altri libri/);
+  assert.doesNotMatch(speechOf(show(placeWith('spesa', { done: 3 }), { shop: 'ali' })), /Altri libri/);
+});
+
+test('in the city, where the pizza is already known, the bookshop opens and sells the other books', () => {
+  const city = { ...env, start: { ...START, unlocked: ['pizza'] } };
+  const pageAt = (done) => renderScreen(placeWith('spesa', { done, coins: 200 }), { ...createUi(), shop: 'lib' }, city);
+  const booksAt = (done) => controlsIn(pageAt(done)).filter(({ dataset }) => dataset.action === 'pick').map(({ dataset }) => dataset.value);
+  assert.deepEqual([3, 7].map(booksAt), [['polpette'], ['polpette', 'gelato', 'lasagne']]);
+  assert.match(speechOf(pageAt(3)), /Altri libri arrivano/);
 });
 
 test('a bought tool shows Preso', () => {
@@ -987,6 +1007,17 @@ test('pizza is secret until owned', () => {
   assert.match(allCards({ got: { pizza: 1 } }, 'ricettario').join(), /La ricetta di Rocco/);
 });
 
+test('the album never names a closed recipe or its book', () => {
+  const wordsOfTabs = (changes) => ['piatti', 'ricettario'].map((tab) => allCards(changes, tab).join());
+  for (const [id, { name, note }] of Object.entries(BOOKS)) {
+    const got = Object.fromEntries(Object.keys(BOOKS).filter((other) => other !== id).map((other) => [other, 1]));
+    for (const words of wordsOfTabs({ done: 99, got })) [name, note, RECIPES[id].name].forEach((secret) => assert.ok(!words.includes(secret), secret));
+    const [dishes, book] = wordsOfTabs({ got: { [id]: 1 } });
+    assert.ok(dishes.includes(RECIPES[id].name) && book.includes(RECIPES[id].name) && book.includes(note), id);
+  }
+  assert.equal(wordsOfTabs({ done: 99 })[1].match(/Ricetta segreta\. La racconta un libro: cercalo in libreria\./g).length, 4);
+});
+
 test('a closed dish of another season says when it comes', () => {
   const labels = allCards({ done: 99 }, 'piatti').join();
   assert.match(labels, /Ricetta d’inverno/);
@@ -1033,7 +1064,7 @@ test('the last page has no next button', () => {
 
 test('the pages of a tab show every card once, in both shapes', () => {
   const state = placeWith('collezione');
-  const counts = { piatti: 12, clienti: 5, ricettario: 12 };
+  const counts = { piatti: 15, clienti: 5, ricettario: 15 };
   for (const [albumTab, count] of Object.entries(counts)) {
     for (const landscape of [false, true]) {
       const labels = albumPages(state, albumTab, env, landscape).flatMap((_, albumPage) => cardsOf(show(state, { landscape, albumTab, albumPage })));
@@ -1054,10 +1085,10 @@ test('a short portrait screen has the pages of the wide one, with bigger letters
 
 test('turning the phone on the last wide page shows the last tall page, and going back works from there', () => {
   const state = placeWith('collezione');
-  const ui = { ...createUi(), albumTab: 'piatti', albumPage: 2, landscape: false };
-  assert.match(speechOf(show(state, ui)), /Pagina\u00a02\u00a0di\u00a02/);
+  const ui = { ...createUi(), albumTab: 'piatti', albumPage: 3, landscape: false };
+  assert.match(speechOf(show(state, ui)), /Pagina\u00a03\u00a0di\u00a03/);
   perform(state, ui, env, 'page', 'previous');
-  assert.equal(ui.albumPage, 0);
+  assert.equal(ui.albumPage, 1);
 });
 
 test('a double tap on Avanti turns one page', () => {

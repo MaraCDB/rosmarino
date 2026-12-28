@@ -1,5 +1,5 @@
 import { BOOKS, ITEMS, PLANTS } from '../data.js';
-import { INK, at, blob, box, clipped, flat, flatPath, line, oval, path, picture, rope, stroke } from './draw.js';
+import { INK, at, blob, box, clipped, darker, flat, flatPath, lighter, line, oval, path, picture, rope, stroke } from './draw.js';
 
 const thin = line(3);
 const LEAF = '#3aa655';
@@ -15,6 +15,11 @@ const CROPS = { basilico: basil, pomodori: tomato, zucchine: zucchini, fragole: 
 
 const pizzaSlice = path('M9 13Q20 6 31 13L20 34Z', '#ffd35c', line(2.6)) + path('M7 13Q20 3 33 13Q32 17 29 15Q20 9 11 15Q8 17 7 13Z', '#d98a3c', line(2.6)) + flat(16.5, 17.5, 2.6, 2.6, '#ef4f3c') + flat(23.5, 19, 2.6, 2.6, '#ef4f3c') + flat(20, 25, 2.2, 2.2, '#ef4f3c');
 
+/** A meatball, 20 wide, from its center. */
+export const meatball = (x, y, scale = 1, color = '#a9623c') => at(x, y, oval(0, 0, 10, 9, color, line(Math.min(3, 5 / scale))) + flat(-3.2, -3.6, 3.4, 2.2, lighter(color, 0.4)) + [[3, 0], [-1, 4], [5, 4], [-5, 2]].map(([left, top]) => flat(left, top, 1.1, 1, darker(color, 0.35))).join(''), scale);
+/** A scoop of strawberry ice cream, 28 wide, from its center. */
+export const iceCream = (x, y, scale = 1) => at(x, y, path('M-13 3Q-15-13 0-14T13 3Q12 8 8 5Q5 9 1 5Q-3 9-7 5Q-12 8-13 3Z', '#ff9fb8', line(Math.min(3, 5 / scale))) + stroke('M-7-4Q-5-9 0-10', 2.8, '#ffdbe4') + [[5, -5], [-3, 0], [7, 1]].map(([left, top]) => flat(left, top, 1.3, 1.1, '#e0506e')).join(''), scale);
+
 const ITEM_DRAWINGS = {
   spaghetti: path('M11 5H29L25 20L30 36H10L15 20Z', '#ffd35c', thin) + stroke('M15.5 7L19 20L15 34M20 7V34M24.5 7L21 20L25 34', 1.8, '#d99a12') + box(12.5, 17, 15, 6, 3, '#ef4f3c', line(2.6)) + path('M20 20L12 14V26ZM20 20L28 14V26Z', '#ef4f3c', line(2.4)) + oval(20, 20, 2.4, 2.4, '#ff8a75', line(2)),
   olio: box(16.5, 3, 7, 6, 2, '#a55f30', line(2.8)) + path('M16 9H24V14Q31 18 31 24V34Q31 37 28 37H12Q9 37 9 34V24Q9 18 16 14Z', '#b9cf3f', thin) + stroke('M12.5 24Q13 20 16 18', 2.4, '#eef7a8') + box(9, 23, 22, 10, 1, '#fff6d9', line(2.4)) + oval(18, 28, 3.4, 2.8, '#7a9a2c', line(1.8)) + leaf(21, 28, 0.42, 70),
@@ -27,6 +32,8 @@ const ITEM_DRAWINGS = {
   zucchero: box(12, 9, 9, 9, 1.6, '#fff', line(2.6)) + box(21, 10, 9, 9, 1.6, '#fff', line(2.6)) + at(20, 8, box(-4.5, -4.5, 9, 9, 1.6, '#fff', line(2.6)), 1, 14) + path('M4 18H36Q35 34 20 34T4 18Z', '#ff8fb1', thin) + stroke('M9 22Q11 29 16 30', 2.4, '#ffd0dd') + path('M13 34H27L28 37H12Z', '#ff8fb1', line(2.6)),
   mozzarella: oval(20, 31, 18, 5, '#a9cdfb', thin) + oval(15, 20, 12, 11.5, '#fffdf6', thin) + flatPath('M5 23Q8 30.5 16 30Q24 29.5 25.5 22Q21 26.5 15 26.5Q9 26.5 5 23Z', '#dfe3f0') + flat(11, 14.5, 3, 1.8, '#fff') + [26, 32].map((x) => at(x, 24, oval(0, 0, 4.6, 8.5, '#dfe3f0', line(2.6)) + oval(1.2, 0, 4.2, 8, '#fffdf6', line(2.2)), 1, 18)).join(''),
   lievito: path('M6 4L9.5 6.5L13 4L16.5 6.5L20 4L23.5 6.5L27 4L30.5 6.5L34 4V36L30.5 33.5L27 36L23.5 33.5L20 36L16.5 33.5L13 36L9.5 33.5L6 36Z', '#ffb347', thin) + stroke('M9 9H31M9 31.5H31', 1.6, '#d98a1d') + box(6, 11.5, 28, 9, 0, '#fff', line(2.4)) + at(20, 20.3, stroke('M-30-17V-5H-24M-19-17V-5M-8-17H-14V-5H-8M-14-11H-9M-4-17L0-5L4-17M8-17V-5M12-17H20M16-17V-5M28-17a4 6 0 1 0 .1 0', 3.8), 0.38) + [[14.5, 25.5], [20, 24.5], [25.5, 25.5], [17.5, 28.5], [22.8, 28.5]].map(([x, y]) => oval(x, y, 2.3, 1.8, '#f6dcc0', line(1.3))).join(''),
+  carne: path('M5 25Q3 17 9 15Q9 8 17 9Q22 4 27 9Q34 9 33 16Q38 19 35 25Z', '#e2645f', thin) + stroke('M9 21q3-6 7-2t7-1 8 1M13 14q4-4 7 0t8-1M7 25q4-4 8 0', 2.6, '#ffb0a6') + path('M3 24H37L33 35H7Z', '#fff', thin) + stroke('M10 28L11.5 32M17 28L17.5 32M23 28L22.5 32M30 28L28.5 32', 2, '#c3cadb'),
+  latte: path('M15 7H25V13Q32 17 32 23V33Q32 37 28 37H12Q8 37 8 33V23Q8 17 15 13Z', '#fff', thin) + flatPath('M28 19Q30.5 21 30.5 24V33Q30.5 35.5 28 35.5H23Q28 31 28 19Z', '#d5deef') + box(13.5, 3, 13, 6.5, 2, '#3f8ae8', line(2.8)) + box(9.5, 21.5, 21, 10.5, 1, '#8fbcf7', line(2.2)) + path('M20 22.6Q24.4 27 23 29.2Q20 32 17 29.2Q15.6 27 20 22.6Z', '#fff', line(1.6)),
   pentola: stroke('M4 20H36', 7) + stroke('M4 20H36', 2.4, '#8d93a8') + path('M8 16H32V31Q32 35 28 35H12Q8 35 8 31Z', '#3f8ae8', thin) + stroke('M12.5 21V29', 2.8, '#a9cdfb') + path('M7 16Q8 8 20 8T33 16Z', '#8fbcf7', thin) + oval(20, 6.5, 3, 2.6, '#ffc629', line(2.4)),
   mattarello: at(20, 20, box(-19, -2.8, 38, 5.6, 2.8, '#c9793f', thin) + box(-12, -6.5, 24, 13, 4, '#f0ad68', thin) + stroke('M-8-2.6H4', 2.2, '#ffd9a0'), 1, -42),
   teglia: path('M3 19L6 31Q20 36 34 31L37 19Z', '#e2703a', thin) + stroke('M9 25l1 6M14.5 27l.6 6M20 28v5.5M25.5 27l-.6 6M31 25l-1 6', 2.2, '#a8481d') + oval(20, 18, 17.5, 7, '#f79a62', thin) + oval(20, 18.8, 12.5, 4.2, '#c9562a', line(2)),
@@ -34,8 +41,12 @@ const ITEM_DRAWINGS = {
   scolapasta: stroke('M4 17Q-1 17 3 22M36 17Q41 17 37 22', 3) + path('M4 16H36Q35 33 20 33T4 16Z', '#16918d', thin) + flatPath('M7 18H15Q13 27 17 31Q8 29 7 18Z', '#5cc4bf') + [[11, 21], [17, 21], [23, 21], [29, 21], [14, 26], [20, 26], [26, 26]].map(([x, y]) => flat(x, y, 1.6, 1.6, INK)).join('') + oval(20, 15, 17, 3.8, '#8fdcd7', line(2.8)) + path('M14 33H26L27 36H13Z', '#16918d', line(2.6)),
 };
 
+const cover = (color, shine, spine, content) => path('M8 4H31Q34 4 34 7V33H10Q6 33 6 30V7Q6 4 8 4Z', color, thin) + flatPath('M12 5.5H31Q32.5 5.5 32.5 7V28H12Z', shine) + path('M34 28H10Q6 28 6 31.5T10 36H34Z', '#fff6e2', thin) + stroke('M12 32H31', 1.6, '#b9bccb') + stroke('M12 5V28', 2.4, spine) + oval(23, 16, 9, 9, '#fff6e2', line(2.2)) + content;
 const BOOK_DRAWINGS = {
-  pizza: path('M8 4H31Q34 4 34 7V33H10Q6 33 6 30V7Q6 4 8 4Z', '#d0341f', thin) + flatPath('M12 5.5H31Q32.5 5.5 32.5 7V28H12Z', '#ef4f3c') + path('M34 28H10Q6 28 6 31.5T10 36H34Z', '#fff6e2', thin) + stroke('M12 32H31', 1.6, '#b9bccb') + stroke('M12 5V28', 2.4, '#a8261a') + oval(23, 16, 9, 9, '#fff6e2', line(2.2)) + at(12.6, 7.4, pizzaSlice, 0.52),
+  pizza: cover('#d0341f', '#ef4f3c', '#a8261a', at(12.6, 7.4, pizzaSlice, 0.52)),
+  polpette: cover('#16918d', '#2fb5ae', '#0e6b68', flat(23, 19, 7, 4, '#e5402c') + meatball(19.6, 18.4, 0.36) + meatball(26.4, 18.4, 0.36) + meatball(23, 13, 0.38)),
+  gelato: cover('#e8608a', '#ff8fb1', '#b83e66', path('M18.6 16.5H27.4L23 23.6Z', '#e9a55d', line(1.8)) + iceCream(23, 15, 0.4)),
+  lasagne: cover('#e29b12', '#ffc629', '#a86f0a', path('M16.5 14L19 10.5H29.5L27 14Z', '#fff0b5', line(1.6)) + box(16.5, 14, 10.5, 7.5, 0.5, '#ffd35c', line(1.6)) + path('M27 14L29.5 10.5V18L27 21.5Z', '#e2a93a', line(1.6)) + stroke('M17.4 16.4H26M17.4 19.2H26', 1.6, '#d0341f')),
 };
 
 const ICONS = { ...ITEM_DRAWINGS, ...CROPS, ...BOOK_DRAWINGS };
@@ -97,6 +108,15 @@ const DISHES = {
     + ingredient('mozzarella', [[-17, -6, 8, 3.8], [6, -10, 8, 3.2], [19, -3, 7.5, 3.6], [-3, 0, 8.5, 3.6]].map(([x, y, rx, ry]) => flat(x, y, rx, ry, '#fffdf2')).join('')) + basilAt([[-7, -3, 0.9, -62, '#2f9a45'], [10, -4, 0.9, 58, '#2f9a45'], [1, -3, 0.8, 0, '#2f9a45']]),
   insalata: () => ingredient('pomodori', tomatoCube(-18, -14, -12, 1.15) + tomatoCube(17, -14, 14, 1.15) + tomatoCube(0, -19, 6, 1.15)) + bowl('#ffc629', '#fff0a0')
     + ingredient('pomodori', [[-23, -7, -14], [-11, -10, 20], [2, -9, -8], [14, -10, 14], [24, -6, -16], [-15, -2, 6], [-1, 0, 30], [13, -1, -6]].map(([x, y, angle]) => tomatoCube(x, y, angle, 1.15)).join('')) + basilAt([[-6, -8, 1.05, -48], [8, -9, 1.1, 40], [1, -12, 0.95, -4, '#5ccb6c']]),
+  polpette: () => plate() + ingredient('sauce', path('M-31 3Q-33-5-20-6Q0-13 20-6Q33-5 31 3Q22 11 0 11T-31 3Z', '#e5402c', line(3)))
+    + ingredient('carne', [[-10, -9], [11, -9], [-20, -1], [20, -1], [0, -1], [0, -18]].map(([x, y]) => meatball(x, y, 1.05)).join(''))
+    + ingredient('sauce', path('M-9-19Q-9-28 0-28T9-19Q7-14 4-19Q0-13-4-18Q-7-14-9-19Z', '#e5402c', line(2.4)) + flat(-3, -24, 2.6, 1.4, '#ff9a86')) + basilAt([[0, -26, 0.9, -52], [0, -26, 0.9, 52]]),
+  gelato: () => at(0, 2.4, oval(0, 18, 19, 5, '#a9cdfb', line(3.5)) + path('M-4 6H4L5 17H-5Z', '#a9cdfb', line(3.5)) + ingredient('latte', iceCream(-13, -10, 1.15) + iceCream(13, -10, 1.15) + iceCream(0, -20, 1.15))
+    + path('M-32-7H32Q28 10 0 11T-32-7Z', '#cfe3fd', line(4)) + stroke('M-23-1Q-18 5-8 6', 3, '#fff') + ingredient('fragole', at(-9, -50, strawberry, 0.52, 8) + halfBerry(-21, -20, -24, 0.8) + halfBerry(22, -20, 24, 0.8)), 0.83),
+  lasagne: () => plate('#ffd98a', '#f0bd5a') + ingredient('farina', path('M-30-9L-18-23H32L21-9V10H-30Z', '#ffe08a', line(4)))
+    + ingredient('sauce', stroke('M-28.5-3.5H21L31-16M-28.5 4H21L31-9', 4.4, '#d0341f')) + ingredient('latte', stroke('M-28.5-.2H21L31-12.6M-28.5 7.4H21L31-5.6', 2.2, '#fff')
+      + path('M-31-9L-18-23H32L21-9Q19-4 15-9Q11-2 6-9Q0-4-4-9Q-9-1-14-9Q-19-5-22-9Q-27-5-31-9Z', '#fff3cf', line(3)))
+    + ingredient('sauce', [[-14, -14, 6, 2.2], [15, -18, 6, 2.2], [9, -12, 4, 1.6]].map(([x, y, rx, ry]) => flat(x, y, rx, ry, '#e5402c')).join('')) + stroke('M-30-9V10H21V-9M21 10L32-4V-23', 3.6) + basilAt([[0, -15, 0.95, -54], [1, -15, 0.95, 50]]),
 };
 
 /** A finished dish to place inside a scene: the origin is the center of the plate, 80 wide. */

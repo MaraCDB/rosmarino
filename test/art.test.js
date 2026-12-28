@@ -249,9 +249,14 @@ test('every stirring step shows a tool to move', () => {
   stirring.forEach(({ drawings }) => drawings.forEach((drawing) => assert.equal(drawing.match(/data-spoon/g)?.length, 1)));
 });
 
-test('twelve different dishes', () => {
+test('the full grocery and the full pantry are among the places checked for size and overlap', () => {
+  assert.equal(stockOf('ali').length, 11);
+  assert.equal(IDS.filter((id) => ITEMS[id] && ITEMS[id].shop !== 'cas').length, 13);
+});
+
+test('fifteen different dishes', () => {
   const dishes = Object.keys(RECIPES).map(dishIcon);
-  assert.equal(dishes.length, 12);
+  assert.equal(dishes.length, 15);
   assertAllDifferent(dishes);
 });
 
@@ -272,6 +277,27 @@ test('the salad shows only what grows in the garden, until Nonna Regina adds oil
   }
   const bowl = foodsIn(kitchenScene('salad', { recipe: 'insalata', taps: 8, total: 8 }));
   for (const food of ['basilico', 'olio', 'pomodori', 'sale']) assert.ok(bowl.has(food), food);
+});
+
+test('the dishes of the new books show only the foods of their recipe', () => {
+  const allowed = {
+    polpette: ['basilico', 'carne', 'olio', 'pomodori', 'sale', 'sauce', 'uova'],
+    gelato: ['fragole', 'latte', 'uova', 'zucchero'],
+    lasagne: ['basilico', 'carne', 'farina', 'latte', 'olio', 'pomodori', 'sale', 'sauce', 'uova'],
+  };
+  for (const [recipe, foods] of Object.entries(allowed)) assert.deepEqual([...foodsOf(recipe)].filter((food) => !foods.includes(food)), [], recipe);
+  for (const food of ['carne', 'uova', 'sale', 'pomodori', 'basilico']) assert.ok(foodsOf('polpette').has(food), food);
+  for (const food of ['fragole', 'latte', 'uova', 'zucchero']) assert.ok(foodsOf('gelato').has(food), food);
+  for (const food of ['farina', 'uova', 'carne', 'latte', 'pomodori', 'basilico']) assert.ok(foodsOf('lasagne').has(food), food);
+});
+
+test('the same step shows the food of its own recipe', () => {
+  const foodsIn = (scene, recipe, taps, total) => new Set([...kitchenScene(scene, { recipe, taps, total }).matchAll(/data-food="(\w+)"/g)].map(([, food]) => food));
+  assert.ok(foodsIn('knead', 'polpette', 4, 8).has('carne') && !foodsIn('knead', 'polpette', 4, 8).has('farina'));
+  assert.ok(foodsIn('sauce', 'polpette', 8, 8).has('carne') && foodsIn('sauce', 'lasagne', 8, 8).has('carne'));
+  assert.ok(!foodsIn('sauce', 'spaghetti', 8, 8).has('carne'));
+  assert.deepEqual([...foodsIn('drain', 'gelato', 2, 3)], ['fragole']);
+  assert.ok(foodsIn('beat', 'gelato', 4, 8).has('latte') && !foodsIn('beat', 'frittata', 4, 8).has('latte'));
 });
 
 test('soup never shows spaghetti', () => {

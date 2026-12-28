@@ -5,16 +5,22 @@ import { frame } from '../frame.js';
 import { buy, isMissing, isRecipeOpen, level, shopStock } from '../rules.js';
 import { suggestDish } from './words.js';
 
-const LIBRARY_LEVEL = Math.min(...Object.values(BOOKS).map((book) => book.level));
+const BOOK_LEVELS = Object.values(BOOKS).map((book) => book.level);
+const LIBRARY_LEVEL = Math.min(...BOOK_LEVELS);
 const isBook = (id) => Object.hasOwn(BOOKS, id);
 const priceOf = (id) => (isBook(id) ? BOOKS : ITEMS)[id].price;
 const isTaken = (state, id, env) => (isBook(id) ? isRecipeOpen(state, id, env) : TOOLS.includes(id) && Boolean(state.inv[id]));
 const isInPantry = (state, id) => state.inv[id] > 0 && !isMissing(state, id);
 const isLibraryClosed = (state) => level(state) < LIBRARY_LEVEL;
 
+const announceBooks = (state) => {
+  const higherLevels = BOOK_LEVELS.filter((bookLevel) => bookLevel > level(state));
+  return higherLevels.length ? ` Altri libri arrivano quando diventi ${LEVELS[Math.min(...higherLevels) - 1].name}.` : '';
+};
+
 const welcome = (state, shop, stock) => {
   if (shop === 'lib' && isLibraryClosed(state)) return `La libreria apre quando diventi ${LEVELS[LIBRARY_LEVEL - 1].name}.`;
-  return stock.length ? 'Tocca quello che ti serve, poi il prezzo.' : 'Oggi qui non ti serve niente.';
+  return (stock.length ? 'Tocca quello che ti serve, poi il prezzo.' : 'Oggi qui non ti serve niente.') + (shop === 'lib' ? announceBooks(state) : '');
 };
 
 const describe = (state, id) => {

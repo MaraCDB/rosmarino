@@ -243,10 +243,12 @@ const arrange = (entries, columns, rows) => {
   return range(rows).map((row) => (row >= first ? entries.slice((row - first) * columns, (row - first + 1) * columns) : []));
 };
 
-/** One of the four shops. shelves: [{ id, price, taken, selected }], nine at most. `libraryClosed` puts a padlock on the sign of the bookshop. */
+/** One of the four shops. shelves: [{ id, price, taken, selected }], twelve at most: the cabinet gets more and smaller places only when the usual ones are not enough. `libraryClosed` puts a padlock on the sign of the bookshop. */
 export const shopPlace = ({ landscape = false, shop, shelves, libraryClosed = false }) => {
   const look = SHOP_LOOKS[shop];
-  const grid = landscape ? { x: 227, y: 122, width: 371, columns: 5, rows: 2, height: 106, scale: 1.5 } : { x: 10, y: 196, width: 370, columns: 3, rows: 3, height: 104, scale: 1.7 };
+  const usual = landscape ? { x: 227, y: 122, width: 371, columns: 5, rows: 2, height: 106, scale: 1.5 } : { x: 10, y: 196, width: 370, columns: 3, rows: 3, height: 104, scale: 1.7 };
+  const crowded = landscape ? { columns: 4, rows: 3, height: 71, scale: 1.2 } : { columns: 4 };
+  const grid = shelves.length > usual.columns * usual.rows ? { ...usual, ...crowded } : usual;
   const cell = (grid.width - 18) / grid.columns;
   const spot = (index, count, row) => ({ x: grid.x + grid.width / 2 + (index - (count - 1) / 2) * cell, y: grid.y + (row + 1) * grid.height, width: cell, height: grid.height, scale: grid.scale, tag: landscape ? largePriceTag : priceTag });
   const goods = arrange(shelves, grid.columns, grid.rows).map((entries, row) => {
@@ -285,7 +287,7 @@ export const pantryPlace = ({ landscape = false, shelves }) => {
   const tools = shelves.filter(({ id }) => TOOLS.includes(id));
   const crops = shelves.filter(({ id }) => id in PLANTS);
   const goods = shelves.filter(({ id }) => !TOOLS.includes(id) && !(id in PLANTS));
-  const grid = landscape ? { x: 169, y: 116, width: 429, columns: 6, rows: 2, height: 76, scale: 1.05 } : { x: 8, y: 228, width: 374, columns: 4, rows: 3, height: 88, scale: 1.45 };
+  const grid = landscape ? { x: 169, y: 56, width: 429, columns: 5, rows: 3, height: 71, scale: 1.05 } : { x: 8, y: 228, width: 374, columns: 5, rows: 3, height: 88, scale: 1.45 };
   const cell = (grid.width - 4) / grid.columns;
   const toolSpot = (index) => (landscape
     ? { x: 44 + (index % 2) * 78, y: 192 + Math.floor(index / 2) * 75, width: 78, height: 75, scale: 1.05 }
@@ -294,14 +296,14 @@ export const pantryPlace = ({ landscape = false, shelves }) => {
     ? { x: 215 + index * 84.5, y: 350, width: 83, height: 74, scale: 0.95 }
     : { x: 43 + index * 76, y: 604, width: 74, height: 90, scale: 1.25 });
   const jarSpot = (index) => ({ x: grid.x + 2 + cell * (index % grid.columns + 0.5), y: grid.y + (Math.floor(index / grid.columns) + 1) * grid.height, width: cell, height: grid.height, scale: grid.scale });
-  const spare = jarSpot(goods.length);
+  const spares = range(grid.columns * grid.rows).slice(goods.length).map(jarSpot);
   return scene(landscape, room({ center: 300, floor: landscape ? 306 : 540, bottom: landscape ? 400 : 700, wall: '#ffe6b5', panel: '#f3b184', tiles: ['#fff1d8', '#e9b78d'], panelHeight: 70 })
     + garland(landscape ? -60 : -6)
-    + (landscape ? cityWindow(292, 0, 150, 78) + herbPot(204, 100, 1) + herbPot(548, 100, 0.7, 'fragole') + stroke('M176 101H596', 9) + stroke('M176 101H596', 3.5, '#f0ad68') : '')
+    + (landscape ? herbPot(204, 48, 0.8) + herbPot(262, 48, 0.7, 'fragole') : '')
     + (landscape ? pegs(4, 114, 158, 236) : pegs(4, 112, 382, 98))
     + cabinet({ ...grid, color: WOOD })
     + (landscape ? herbPot(122, 332, 0.95) : '')
-    + (goods.length < grid.columns * grid.rows ? herbPot(spare.x, spare.y - SHELF, landscape ? 0.8 : 1) : '')
+    + spares.map(({ x, y }, index) => herbPot(x, y - SHELF, landscape ? 0.8 : 1, index % 2 ? 'fragole' : undefined)).join('')
     + tools.map((entry, index) => stock(entry, { ...toolSpot(index), kind: 'tool', large: landscape })).join('')
     + goods.map((entry, index) => stock(entry, { ...jarSpot(index), kind: 'jar', large: landscape })).join('')
     + crops.map((entry, index) => flat(cropSpot(index).x, cropSpot(index).y, 36, 5, INK, 0.2) + stock(entry, { ...cropSpot(index), kind: 'crate', large: landscape })).join(''));

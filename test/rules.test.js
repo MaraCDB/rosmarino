@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CUSTOMERS, PLANTS, RECIPES, TROPHIES } from '../site/data.js';
+import { BOOKS, CUSTOMERS, PLANTS, RECIPES, TROPHIES } from '../site/data.js';
 import {
   START, awardTrophies, buy, canFinishOrder, canPayOrder, fillOrders, findDishInReach, isMissing, isPlantOpen, isRecipeOpen, leaveKitchen, lendCoins, level,
   missingFor, nextStep, priceOf, shopStock, skipOrder, startCooking, starsFor, tapStep, tendPlant,
@@ -270,12 +270,16 @@ test('any tool count means owned, the same everywhere', () => {
   assert.equal(buy(state, 'padella', createEnv()), false);
 });
 
-test('the city sells no book for a recipe already unlocked', () => {
+test('the city sells no book for a recipe already unlocked, and sells the others', () => {
   const env = createEnv({ start: { ...START, unlocked: ['pizza'] } });
-  const state = freshState({ coins: 100, done: 3 });
-  assert.deepEqual(shopStock(state, 'lib', env), []);
+  const state = freshState({ coins: 180, done: 3 });
+  assert.deepEqual(shopStock(state, 'lib', env), ['polpette']);
   assert.equal(buy(state, 'pizza', env), false);
-  assert.deepEqual([state.coins, state.got], [100, {}]);
+  assert.deepEqual([state.coins, state.got], [180, {}]);
+  state.done = 7;
+  assert.deepEqual(shopStock(state, 'lib', env), ['polpette', 'gelato', 'lasagne']);
+  for (const id of ['polpette', 'gelato', 'lasagne']) assert.equal(buy(state, id, env), true, id);
+  assert.deepEqual([state.coins, state.got], [0, { polpette: 1, gelato: 1, lasagne: 1 }]);
 });
 
 test('an unlocked recipe opens no other gift recipe', () => {
@@ -318,7 +322,7 @@ test('with no coins and empty pantry a table can always be served', () => {
   for (const month of [WINTER, SPRING, SUMMER, AUTUMN]) {
     for (const done of [0, 3, 7]) {
       for (let seed = 1; seed <= 50; seed++) {
-        const got = seed % 2 ? {} : { stagione: 1, limone: 1, pizza: 1 };
+        const got = seed % 2 ? {} : { stagione: 1, limone: 1, pizza: 1, polpette: 1, gelato: 1, lasagne: 1 };
         const state = freshState({ coins: 0, done, got, seq: done ? 1 : 0 });
         const env = createEnv({ month, random: seededRandom(seed) });
         const label = `month ${month}, done ${done}, seed ${seed}`;
@@ -378,7 +382,7 @@ test('pizza book costs 30, sells once, from level 2', () => {
   assert.equal(buy(beginner, 'pizza', env), false);
 
   const state = freshState({ coins: 59, done: 3 });
-  assert.deepEqual(shopStock(state, 'lib', env), ['pizza']);
+  assert.deepEqual(shopStock(state, 'lib', env), ['pizza', 'polpette']);
   assert.equal(shopStock(state, 'ali', env).includes('mozzarella'), false);
   assert.equal(buy({ ...state, coins: 29, got: {} }, 'pizza', env), false);
   assert.equal(buy(state, 'pizza', env), true);
@@ -396,6 +400,64 @@ test('pizza book costs 30, sells once, from level 2', () => {
     state.orders.flatMap((entry) => Object.keys(entry.items)).forEach((id) => ordered.add(id));
   }
   assert.ok(ordered.has('pizza'));
+});
+
+const NEW_BOOKS = { polpette: ['carne'], gelato: ['latte', 'zucchero'], lasagne: ['carne', 'latte'] };
+const DONE_AT_LEVEL = [0, 3, 7];
+
+test('each new book sells once from its level, for its price, and opens its recipe and products', () => {
+  const env = createEnv();
+  for (const [id, products] of Object.entries(NEW_BOOKS)) {
+    const { price, level: bookLevel } = BOOKS[id];
+    const below = freshState({ coins: 500, done: DONE_AT_LEVEL[bookLevel - 1] - 1 });
+    assert.equal(shopStock(below, 'lib', env).includes(id), false, id);
+    assert.equal(buy(below, id, env), false, id);
+    assert.deepEqual([below.coins, below.got], [500, {}], id);
+
+    const state = freshState({ coins: price - 1, done: DONE_AT_LEVEL[bookLevel - 1], seq: 1 });
+    const ordered = () => {
+      const recipes = new Set();
+      for (let round = 0; round < 200; round++) {
+        state.orders = [];
+        fillOrders(state, env);
+        state.orders.flatMap((entry) => Object.keys(entry.items)).forEach((recipe) => recipes.add(recipe));
+      }
+      state.orders = [];
+      return recipes;
+    };
+    assert.ok(shopStock(state, 'lib', env).includes(id), id);
+    assert.equal(buy(state, id, env), false, id);
+    assert.deepEqual([state.coins, state.got], [price - 1, {}], id);
+    assert.equal(ordered().has(id), false, id);
+    assert.deepEqual(products.filter((product) => product !== 'zucchero' && shopStock(state, 'ali', env).includes(product)), [], id);
+
+    state.coins = price + 7;
+    assert.equal(buy(state, id, env), true, id);
+    assert.deepEqual([state.coins, state.got], [7, { [id]: 1 }], id);
+    state.coins = 500;
+    assert.equal(buy(state, id, env), false, id);
+    assert.equal(state.coins, 500, id);
+    assert.ok(ordered().has(id), id);
+    assert.ok(products.every((product) => shopStock(state, 'ali', env).includes(product)), id);
+  }
+});
+
+test('the bookshop has two books for Cuoco and four for Chef', () => {
+  const stockAt = (done) => shopStock(freshState({ done }), 'lib', createEnv());
+  assert.deepEqual([2, 3, 6, 7].map(stockAt), [[], ['pizza', 'polpette'], ['pizza', 'polpette'], Object.keys(BOOKS)]);
+});
+
+test('the dishes of the new books are cooked to the served table, use their ingredients and are paid', () => {
+  for (const id of Object.keys(NEW_BOOKS)) {
+    const env = createEnv();
+    const state = freshState({ coins: 10, done: 7, got: { [id]: 1 } });
+    serveDish(state, id, env, 2);
+    const { need, crop, pay } = RECIPES[id];
+    const tools = ['padella', 'teglia', 'mattarello'];
+    need.forEach((item) => assert.equal(state.inv[item], tools.includes(item) ? 2 : 0, `${id}: ${item}`));
+    Object.keys(crop).forEach((plant) => assert.equal(state.crop[plant], 0, `${id}: ${plant}`));
+    assert.deepEqual([state.served, state.made[id], state.coins, state.orders.length], [1, 2, 10 + pay * 2, 0], id);
+  }
 });
 
 test('buying adds a whole pack, tools once, and never goes below zero', () => {

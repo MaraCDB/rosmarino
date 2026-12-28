@@ -6,8 +6,8 @@ Indirizzo: https://lab.maramelchiori.it/rosmarino/
 
 ## Che cosa c'è
 
-- Cinque luoghi: la **sala** con i clienti e le loro ordinazioni, l'**orto**, le **botteghe** (alimentari, forno, casalinghi, libreria), la **dispensa** e la **collezione**.
-- Dodici ricette vere, da preparare passo dopo passo: si versa, si taglia, si mescola girando, si impiatta. Tre gradi: Aiutante, Cuoco e Chef.
+- Cinque luoghi: la **sala** con i clienti e le loro ordinazioni, l'**orto**, le **botteghe** (alimentari, forno, casalinghi, e la libreria con quattro libri che insegnano ognuno una ricetta), la **dispensa** e la **collezione**.
+- Quindici ricette vere, da preparare passo dopo passo: si versa, si taglia, si mescola girando, si impiatta. Tre gradi: Aiutante, Cuoco e Chef.
 - Cinque clienti affezionati, ricordi, stelle, trofei e un ricettario da riempire.
 - Un cuoco o una cuoca con nome e aspetto a scelta.
 - Se le monete non bastano, Nonna Regina ne presta qualcuna: non si resta mai bloccati.
