@@ -3,6 +3,7 @@ import { shopPlace } from '../art/places.js';
 import { BOOKS, ITEMS, LEVELS, SHOPS, TOOLS } from '../data.js';
 import { frame } from '../frame.js';
 import { buy, isRecipeOpen, level, shopStock } from '../rules.js';
+import { suggestDish } from './words.js';
 
 const LIBRARY_LEVEL = Math.min(...Object.values(BOOKS).map((book) => book.level));
 const isBook = (id) => Object.hasOwn(BOOKS, id);
@@ -22,9 +23,7 @@ const describe = (state, id) => {
   return `${doses} ${doses === 1 ? 'dose' : 'dosi'}. Ne hai ${state.inv[id] ?? 0}.`;
 };
 
-const encourage = (missing) => (missing > 0
-  ? `${missing === 1 ? 'Manca 1 moneta' : `Mancano ${missing} monete`}: cucina un piatto e torna!`
-  : '');
+const countMissing = (missing) => (missing === 1 ? 'Manca 1 moneta' : `Mancano ${missing} monete`);
 
 const priceButton = (state, id, taken) => {
   if (!id || taken) return { action: 'buy', label: id ? 'Preso' : 'Compra', disabled: true };
@@ -37,12 +36,18 @@ export function render(state, ui, env) {
   const { itemId, shop } = ui;
   const stock = shopStock(state, shop, env);
   const taken = Boolean(itemId) && isTaken(state, itemId, env);
-  const card = () => (taken ? ['Preso! È già nella tua cucina.'] : [describe(state, itemId), encourage(priceOf(itemId) - state.coins)]);
+  const missing = itemId && !taken ? priceOf(itemId) - state.coins : 0;
+  const hint = missing > 0 ? suggestDish(state) : '';
+  const card = () => {
+    if (taken) return ['Preso! È già nella tua cucina.'];
+    if (hint) return [`${nameOf(itemId)}: ${countMissing(missing).toLowerCase()}.`, hint];
+    return [describe(state, itemId), missing > 0 ? `${countMissing(missing)}: cucina un piatto e torna!` : ''];
+  };
   return frame({
     place: 'spesa',
     title: 'Botteghe',
     coins: state.coins,
-    speaker: itemId ? nameOf(itemId) : 'Nonna Regina',
+    speaker: itemId && !hint ? nameOf(itemId) : 'Nonna Regina',
     message: [...(itemId ? card() : [welcome(state, shop, stock)]), ui.message].filter(Boolean).join(' '),
     landscape: ui.landscape,
     scene: shopPlace({

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLANTS, RECIPES, TROPHIES } from '../site/data.js';
 import {
-  START, awardTrophies, buy, canFinishOrder, fillOrders, isPlantOpen, isRecipeOpen, leaveKitchen, lendCoins, level,
+  START, awardTrophies, buy, canFinishOrder, canPayOrder, fillOrders, findDishInReach, isPlantOpen, isRecipeOpen, leaveKitchen, lendCoins, level,
   missingFor, nextStep, priceOf, shopStock, skipOrder, startCooking, starsFor, tapStep, tendPlant,
 } from '../site/rules.js';
 import { loadOldGame } from './old-game.js';
@@ -27,6 +27,11 @@ function createEnv({ random = seededRandom(7), month = WINTER, clock = { time: 1
 const freshState = (changes = {}) => Object.assign(structuredClone(loadOldGame().getState()), changes);
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const order = (items, changes = {}) => ({ id: 1, t: 1, c: 'ugo', items, done: [], tip: 0, seat: 0, ...changes });
+const leaveSaladOut = (context) => {
+  const { insalata } = RECIPES;
+  delete RECIPES.insalata;
+  context.after(() => { RECIPES.insalata = insalata; });
+};
 const stocked = (recipeId, qty) => {
   const inventory = { inv: {}, crop: {} };
   for (const id of RECIPES[recipeId].need) inventory.inv[id] = qty;
@@ -108,7 +113,8 @@ test('stars arrive at 5, 15 and 50', () => {
   assert.deepEqual(stars, [0, 0, 1, 1, 2, 2, 3]);
 });
 
-test('spaghetti dinner pays like the old game', () => {
+test('spaghetti dinner pays like the old game', (context) => {
+  leaveSaladOut(context);
   const old = loadOldGame({ random: () => 0.4, month: WINTER });
   const state = freshState();
   const env = createEnv({ random: () => 0.4 });
@@ -135,7 +141,8 @@ test('spaghetti dinner pays like the old game', () => {
   assert.deepEqual([bill.pay, bill.tip, state.coins, state.stains], [14, 2, 18, 1]);
 });
 
-test('sixty tables in a row count like the old game', () => {
+test('sixty tables in a row count like the old game', (context) => {
+  leaveSaladOut(context);
   const old = loadOldGame({ random: seededRandom(11), month: WINTER });
   const state = freshState();
   const env = createEnv({ random: seededRandom(11) });
@@ -513,6 +520,57 @@ test('an order can be finished only when the pantry is enough for all its dishes
   assert.equal(canFinishOrder(state, order(both)), false);
   assert.equal(canFinishOrder(state, order(both, { done: ['bruschetta'] })), true);
   assert.deepEqual(plain({ inv: state.inv, crop: state.crop }), pantry);
+});
+
+test('the coins pay an order when they cover all its dishes, tools counted once', () => {
+  const both = { frittata: 1, spaghetti: 1 };
+  const inv = { olio: 2, sale: 2, uova: 1, aglio: 1, spaghetti: 1, pentola: 1, scolapasta: 1 };
+  assert.equal(canPayOrder(freshState({ inv, coins: 7 }), order(both)), true);
+  assert.equal(canPayOrder(freshState({ inv, coins: 6 }), order(both)), false);
+  assert.equal(canPayOrder(freshState({ inv: { ...inv, padella: 1, uova: 0 }, coins: 2 }), order(both)), false);
+  assert.equal(canPayOrder(freshState({ inv: { ...inv, padella: 1, uova: 0 }, coins: 2 }), order(both, { done: ['frittata'] })), true);
+});
+
+test('the dish in reach is the cheapest one that coins, pantry and garden allow', () => {
+  const orders = [
+    order({ spaghetti: 1 }),
+    order({ bruschetta: 1 }, { id: 2, c: 'marina' }),
+    order({ insalata: 2 }, { id: 3, c: 'kiwi' }),
+  ];
+  const state = freshState({ orders, coins: 4, inv: { padella: 1, olio: 1, sale: 1, aglio: 1 } });
+  const before = plain(state);
+  assert.deepEqual(findDishInReach(state, 1), { recipeId: 'insalata', customer: 'kiwi' });
+  assert.deepEqual(findDishInReach(state, 3), { recipeId: 'bruschetta', customer: 'marina' });
+  assert.deepEqual(plain(state), before);
+  assert.equal(findDishInReach({ ...state, coins: 1 }, 3), undefined);
+  assert.equal(findDishInReach({ ...state, orders: [orders[0], order({ insalata: 1, spaghetti: 1 }, { id: 2, done: ['insalata'] })] }, 1), undefined);
+});
+
+test('a dish whose plant is locked is not in reach', () => {
+  const orders = [order({ frittata: 1 })];
+  assert.equal(findDishInReach(freshState({ orders, coins: 90, done: 0 })), undefined);
+  assert.deepEqual(findDishInReach(freshState({ orders, coins: 90, done: 3 })), { recipeId: 'frittata', customer: 'ugo' });
+});
+
+test('an old save gets orders for the salad, in every season', () => {
+  for (const month of [WINTER, SPRING, SUMMER, AUTUMN]) {
+    const state = freshState({ done: 1, seq: 1 });
+    const env = createEnv({ month });
+    const ordered = new Set();
+    for (let round = 0; round < 60; round++) {
+      state.orders = [];
+      fillOrders(state, env);
+      state.orders.flatMap(({ items }) => Object.keys(items)).forEach((id) => ordered.add(id));
+    }
+    assert.ok(ordered.has('insalata'), `month ${month}`);
+  }
+});
+
+test('the salad earns its stars like the other dishes', () => {
+  const state = freshState({ made: { insalata: 4 }, done: 4 });
+  const { gifts } = serveDish(state, 'insalata', createEnv()).bill;
+  assert.deepEqual(gifts.filter(({ type }) => type === 'star'), [{ type: 'star', recipe: 'insalata', stars: 1, coins: 5 }]);
+  assert.equal(starsFor(state, 'insalata'), 1);
 });
 
 test('a shop keeps the products of a dish that a table still waits for, not of one already made', () => {

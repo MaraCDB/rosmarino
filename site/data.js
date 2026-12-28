@@ -39,6 +39,7 @@ const stirStep = (text, verb, count, scene) => ({ text, verb, count, stir: true,
 export const RECIPES = {
   spaghetti: {
     name: 'Spaghetti al pomodoro',
+    article: 'gli ',
     level: 1,
     need: ['pentola', 'padella', 'scolapasta', 'spaghetti', 'olio', 'sale', 'aglio'],
     crop: { pomodori: 4, basilico: 1 },
@@ -56,6 +57,7 @@ export const RECIPES = {
   },
   bruschetta: {
     name: 'Bruschetta',
+    article: 'la ',
     level: 1,
     need: ['padella', 'pane', 'olio', 'sale', 'aglio'],
     crop: { pomodori: 2, basilico: 1 },
@@ -70,6 +72,7 @@ export const RECIPES = {
   },
   frittata: {
     name: 'Frittata di zucchine',
+    article: 'la ',
     level: 2,
     need: ['padella', 'uova', 'olio', 'sale'],
     crop: { zucchine: 1 },
@@ -84,6 +87,7 @@ export const RECIPES = {
   },
   tagliatelle: {
     name: 'Tagliatelle al burro',
+    article: 'le ',
     level: 2,
     need: ['pentola', 'padella', 'scolapasta', 'mattarello', 'farina', 'uova', 'burro', 'sale'],
     crop: { basilico: 1 },
@@ -99,6 +103,7 @@ export const RECIPES = {
   },
   crostata: {
     name: 'Crostata di fragole',
+    article: 'la ',
     level: 3,
     need: ['teglia', 'mattarello', 'farina', 'burro', 'zucchero', 'uova'],
     crop: { fragole: 6 },
@@ -113,6 +118,7 @@ export const RECIPES = {
   },
   limone: {
     name: 'Spaghetti al limone',
+    article: 'gli ',
     level: 1,
     gift: 'limone',
     need: ['pentola', 'scolapasta', 'spaghetti', 'burro', 'sale'],
@@ -127,6 +133,7 @@ export const RECIPES = {
   },
   biscotti: {
     name: 'Biscotti delle feste',
+    article: 'i ',
     level: 1,
     season: 'inverno',
     need: ['teglia', 'mattarello', 'farina', 'burro', 'zucchero', 'uova'],
@@ -141,6 +148,7 @@ export const RECIPES = {
   },
   verde: {
     name: 'Frittata al basilico',
+    article: 'la ',
     level: 1,
     season: 'primavera',
     need: ['padella', 'uova', 'olio', 'sale'],
@@ -154,6 +162,7 @@ export const RECIPES = {
   },
   panzanella: {
     name: 'Panzanella',
+    article: 'la ',
     level: 1,
     season: 'estate',
     need: ['padella', 'pane', 'olio', 'sale'],
@@ -168,6 +177,7 @@ export const RECIPES = {
   },
   vellutata: {
     name: 'Zuppa di zucchine',
+    article: 'la ',
     level: 1,
     season: 'autunno',
     need: ['pentola', 'aglio', 'olio', 'sale'],
@@ -182,6 +192,7 @@ export const RECIPES = {
   },
   pizza: {
     name: 'Pizza di Rocco',
+    article: 'la ',
     level: 1,
     gift: 'pizza',
     need: ['farina', 'lievito', 'mozzarella', 'olio', 'sale'],
@@ -194,6 +205,21 @@ export const RECIPES = {
       step('Allarga la pasta con le dita', 'Allarga', 4, 'stretch'),
       step('Condisci con pomodoro, mozzarella e basilico', 'Condisci', 3, 'topping'),
       step('Inforna: nessun rischio di bruciarla', 'Inforna', 1, 'oven'),
+    ],
+  },
+  insalata: {
+    name: 'Insalata di pomodori',
+    article: 'l’',
+    level: 1,
+    need: [],
+    crop: { pomodori: 3, basilico: 1 },
+    pay: 6,
+    ingredients: '3 pomodori, basilico. L’olio e il sale li mette Nonna Regina.',
+    steps: [
+      step('Lava i pomodori e il basilico', 'Lava', 3, 'drain'),
+      step('Taglia i pomodori', 'Taglia', 3, 'cutT'),
+      step('Spezza il basilico con le mani', 'Spezza', 3, 'brus'),
+      stirStep('L’olio e il sale li mette Nonna Regina. Tu mescola', 'Mescola', 8, 'salad'),
     ],
   },
 };

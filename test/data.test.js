@@ -18,7 +18,7 @@ test('every old item keeps price, shop and doses', () => {
 test('every old recipe keeps level, pay, need, season and step counts', () => {
   const ids = Object.keys(old.R);
   assert.equal(ids.length, 10);
-  assert.deepEqual(Object.keys(data.RECIPES), [...ids, 'pizza']);
+  assert.deepEqual(Object.keys(data.RECIPES), [...ids, 'pizza', 'insalata']);
   for (const id of ids) {
     const recipe = data.RECIPES[id];
     const before = local(old.R[id]);
@@ -86,10 +86,11 @@ test('the gift pool is the one the old game draws from', () => {
   assert.deepEqual(data.GIFT_POOL, nonTools.slice(0, 8));
 });
 
-test('the pizza is the one new recipe', () => {
+test('the pizza is a new recipe', () => {
   const { steps, ...pizza } = data.RECIPES.pizza;
   assert.deepEqual(pizza, {
     name: 'Pizza di Rocco',
+    article: 'la ',
     level: 1,
     gift: 'pizza',
     need: ['farina', 'lievito', 'mozzarella', 'olio', 'sale'],
@@ -109,10 +110,30 @@ test('the pizza is the one new recipe', () => {
   assert.deepEqual(data.BOOKS.pizza, { name: 'La pizza di Rocco', price: 30, level: 2 });
 });
 
-test('there are eleven recipes and 23 scenes', () => {
+test('the salad is made only with the garden, from the first level and in every season', () => {
+  const { steps, ...salad } = data.RECIPES.insalata;
+  assert.deepEqual(salad, {
+    name: 'Insalata di pomodori',
+    article: 'l’',
+    level: 1,
+    need: [],
+    crop: { pomodori: 3, basilico: 1 },
+    pay: 6,
+    ingredients: '3 pomodori, basilico. L’olio e il sale li mette Nonna Regina.',
+  });
+  assert.deepEqual(steps.map(({ verb, count, stir, scene }) => [verb, count, stir, scene]), [
+    ['Lava', 3, false, 'drain'],
+    ['Taglia', 3, false, 'cutT'],
+    ['Spezza', 3, false, 'brus'],
+    ['Mescola', 8, true, 'salad'],
+  ]);
+  assert.ok(steps.some(({ text }) => text.includes('L’olio e il sale li mette Nonna Regina')));
+});
+
+test('there are twelve recipes and 24 scenes', () => {
   const recipes = Object.values(data.RECIPES);
-  assert.equal(recipes.length, 11);
-  assert.equal(new Set(recipes.flatMap((recipe) => recipe.steps.map((step) => step.scene))).size, 23);
+  assert.equal(recipes.length, 12);
+  assert.equal(new Set(recipes.flatMap((recipe) => recipe.steps.map((step) => step.scene))).size, 24);
 });
 
 test('no text contains emoji', () => {

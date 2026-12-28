@@ -95,6 +95,8 @@ const DISHES = {
     + ingredient('olio', [[1, -7.6, 2.4], [23, -1, 2.2], [-24, -4, 2]].map(([x, y, size]) => flat(x, y, size, size / 2, '#ffe27a')).join('')) + stroke('M-10-19q-5-6 0-11M7-19q-5-6 0-11', 4.5, '#9aa4c4'),
   pizza: () => ingredient('farina', path('M-40-6V2A40 15 0 0 0 40 2V-6Z', '#c9793f', line(4)) + oval(0, -6, 40, 15, '#e9a55d', line(3.5))) + ingredient('sauce', flat(0, -6, 33, 11, '#e5402c'))
     + ingredient('mozzarella', [[-17, -6, 8, 3.8], [6, -10, 8, 3.2], [19, -3, 7.5, 3.6], [-3, 0, 8.5, 3.6]].map(([x, y, rx, ry]) => flat(x, y, rx, ry, '#fffdf2')).join('')) + basilAt([[-7, -3, 0.9, -62, '#2f9a45'], [10, -4, 0.9, 58, '#2f9a45'], [1, -3, 0.8, 0, '#2f9a45']]),
+  insalata: () => ingredient('pomodori', tomatoCube(-18, -14, -12, 1.15) + tomatoCube(17, -14, 14, 1.15) + tomatoCube(0, -19, 6, 1.15)) + bowl('#ffc629', '#fff0a0')
+    + ingredient('pomodori', [[-23, -7, -14], [-11, -10, 20], [2, -9, -8], [14, -10, 14], [24, -6, -16], [-15, -2, 6], [-1, 0, 30], [13, -1, -6]].map(([x, y, angle]) => tomatoCube(x, y, angle, 1.15)).join('')) + basilAt([[-6, -8, 1.05, -48], [8, -9, 1.1, 40], [1, -12, 0.95, -4, '#5ccb6c']]),
 };
 
 /** A finished dish to place inside a scene: the origin is the center of the plate, 80 wide. */

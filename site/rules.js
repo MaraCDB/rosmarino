@@ -107,10 +107,12 @@ const takeGardenTip = (state, recipeId, qty) => {
   return 2 * qty;
 };
 
+const waitingDishes = (order) => Object.entries(order.items).filter(([recipeId]) => !order.done.includes(recipeId));
+
 /** Whether the pantry is enough for all the dishes an order still waits for, cooked one after the other. */
 export function canFinishOrder(state, order) {
   const pantry = { inv: { ...state.inv }, crop: { ...state.crop } };
-  return Object.entries(order.items).filter(([recipeId]) => !order.done.includes(recipeId)).every(([recipeId, qty]) => {
+  return waitingDishes(order).every(([recipeId, qty]) => {
     if (missingFor(pantry, recipeId, qty).length) return false;
     useIngredients(pantry, recipeId, qty);
     takeGardenTip(pantry, recipeId, qty);
@@ -118,13 +120,31 @@ export function canFinishOrder(state, order) {
   });
 }
 
+const priceOfNeeds = (state, needs) => Object.entries(needs).reduce((total, [id, amount]) => {
+  const { price, doses } = ITEMS[id];
+  if (isTool(id)) return total + (ownsTool(state, id) ? 0 : price);
+  return total + Math.ceil(Math.max(0, amount - stockOf(state.inv, id)) / doses) * price;
+}, 0);
+
 /** Coins still to spend in the shops to cook `qty` portions. */
-export function priceOf(state, recipeId, qty) {
-  return RECIPES[recipeId].need.reduce((total, id) => {
-    const { price, doses } = ITEMS[id];
-    if (isTool(id)) return total + (ownsTool(state, id) ? 0 : price);
-    return total + Math.ceil(Math.max(0, qty - stockOf(state.inv, id)) / doses) * price;
-  }, 0);
+export const priceOf = (state, recipeId, qty) => priceOfNeeds(state, Object.fromEntries(RECIPES[recipeId].need.map((id) => [id, qty])));
+
+/** Whether the coins are enough to buy all that an order still needs from the shops. */
+export function canPayOrder(state, order) {
+  const needs = {};
+  for (const [recipeId, qty] of waitingDishes(order)) {
+    for (const id of RECIPES[recipeId].need) needs[id] = stockOf(needs, id) + qty;
+  }
+  return priceOfNeeds(state, needs) <= state.coins;
+}
+
+/** The cheapest waiting dish that pantry, garden and coins allow now, leaving out one order: { recipeId, customer }. Undefined when there is none. */
+export function findDishInReach(state, skippedOrderId) {
+  const [dish] = state.orders.filter(({ id }) => id !== skippedOrderId)
+    .flatMap((order) => waitingDishes(order).map(([recipeId, qty]) => ({ recipeId, customer: order.c, price: priceOf(state, recipeId, qty) })))
+    .filter(({ recipeId, price }) => price <= state.coins && hasOpenPlants(state, recipeId))
+    .sort((first, second) => first.price - second.price);
+  return dish && { recipeId: dish.recipeId, customer: dish.customer };
 }
 
 function createOrder(state, env) {

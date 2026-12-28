@@ -228,9 +228,9 @@ test('every stirring step shows a tool to move', () => {
   stirring.forEach(({ drawings }) => drawings.forEach((drawing) => assert.equal(drawing.match(/data-spoon/g)?.length, 1)));
 });
 
-test('eleven different dishes', () => {
+test('twelve different dishes', () => {
   const dishes = Object.keys(RECIPES).map(dishIcon);
-  assert.equal(dishes.length, 11);
+  assert.equal(dishes.length, 12);
   assertAllDifferent(dishes);
 });
 
@@ -239,6 +239,18 @@ test('lemon spaghetti never show the tomato sauce', () => {
   assert.ok(foodsOf('limone').has('spaghetti'));
   assert.ok(!foodsOf('limone').has('sauce'));
   assert.ok(!foodsOf('limone').has('pomodori'));
+});
+
+test('the salad shows only what grows in the garden, until Nonna Regina adds oil and salt', () => {
+  const foodsIn = (drawing) => new Set([...drawing.matchAll(/data-food="(\w+)"/g)].map(([, food]) => food));
+  assert.deepEqual([...foodsIn(dishIcon('insalata'))].sort(), ['basilico', 'pomodori']);
+  for (const scene of ['drain', 'cutT', 'brus']) {
+    for (let taps = 0; taps <= 3; taps++) {
+      for (const food of foodsIn(kitchenScene(scene, { recipe: 'insalata', taps, total: 3 }))) assert.ok(['basilico', 'pomodori'].includes(food), `${scene} ${taps}: ${food}`);
+    }
+  }
+  const bowl = foodsIn(kitchenScene('salad', { recipe: 'insalata', taps: 8, total: 8 }));
+  for (const food of ['basilico', 'olio', 'pomodori', 'sale']) assert.ok(bowl.has(food), food);
 });
 
 test('soup never shows spaghetti', () => {

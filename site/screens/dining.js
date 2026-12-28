@@ -3,14 +3,14 @@ import { customer, regina } from '../art/people.js';
 import { diningRoom } from '../art/places.js';
 import { CUSTOMERS, ITEMS, LEVELS, PLANTS, RECIPES, SHOPS } from '../data.js';
 import { actionAttributes, frame, panel, placeLabel } from '../frame.js';
-import { PANTRY_GIFT_AMOUNT, canFinishOrder, isPlantOpen, level, missingFor, skipOrder, startCooking } from '../rules.js';
+import { PANTRY_GIFT_AMOUNT, canFinishOrder, canPayOrder, isPlantOpen, level, missingFor, skipOrder, startCooking } from '../rules.js';
+import { suggestDish, withArticle } from './words.js';
 
 const SEATS = [0, 1, 2];
 const LONGEST_LIST = 3;
 
 const count = (amount, one, many) => `${amount} ${amount === 1 ? one : many}`;
 const coins = (amount) => count(amount, 'moneta', 'monete');
-const withArticle = (customerId) => `${customerId === 'ugo' ? 'il ' : ''}${CUSTOMERS[customerId].name}`;
 const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
 const nameOf = ({ id, kind }) => (kind === 'crop' ? PLANTS : ITEMS)[id].name;
 /** The name of a dish, with the number of portions when they are more than one. */
@@ -28,12 +28,13 @@ const listMissing = (missing) => {
   return [shown.slice(0, -1).join(', '), shown.at(-1)].filter(Boolean).join(' e ');
 };
 
-const advise = (state, ui, order, waiting, ready) => {
+const advise = (state, ui, order, waiting, ready, hint) => {
   const guest = withArticle(order.c);
   if (ready) return `Per ${guest} puoi cucinare: ${RECIPES[ready.recipeId].name}.`;
+  if (hint && waiting.missing.length > 1) return `Per ${guest} ti mancano ${waiting.missing.length} cose. ${hint}`;
   const missing = listMissing(waiting.missing);
-  return state.done || ui.orderId !== null || ui.message
-    ? `Per ${guest} ti manca: ${missing}.`
+  return hint || state.done || ui.orderId !== null || ui.message
+    ? [`Per ${guest} ti manca: ${missing}.`, hint].filter(Boolean).join(' ')
     : `Ciao, ${state.name}! Nessuna fretta. Tocca ${guest}. Ti manca: ${missing}.`;
 };
 
@@ -51,9 +52,9 @@ const ticketDish = (state, order, { recipeId, qty, isDone, missing }) => `<secti
 ${isDone ? '<b>Già pronto</b>' : `<button class="choice" ${actionAttributes('cook', `${order.id}:${recipeId}`)} aria-label="Cucina: ${RECIPES[recipeId].name}"${missing.length ? ' disabled' : ''}>Cucina</button>`}
 ${missing.length ? `<p>Ti manca:</p><div class="needs">${missing.map((entry) => missingTile(state, entry)).join('')}</div>` : ''}</section>`;
 
-const ticket = (state, order) => panel({
+const ticket = (state, order, hint) => panel({
   title: CUSTOMERS[order.c].name,
-  body: dishesOf(state, order).map((dish) => ticketDish(state, order, dish)).join(''),
+  body: dishesOf(state, order).map((dish) => ticketDish(state, order, dish)).join('') + (hint && `<div class="guest">${regina()}<p><b>Nonna Regina</b>${hint}</p></div>`),
   actions: state.done ? [{ action: 'skip', value: order.id, label: 'Passo' }] : [],
 });
 
@@ -102,13 +103,14 @@ export function render(state, ui) {
   const order = findOrder(state, ui.orderId) ?? state.orders[0];
   const waiting = dishesOf(state, order).filter(({ isDone }) => !isDone);
   const ready = waiting.find(({ missing }) => !missing.length);
-  const boxes = { order: () => ticket(state, order), regina: () => reginaCard(state) };
+  const hint = ready || canPayOrder(state, order) ? '' : suggestDish(state, order.id);
+  const boxes = { order: () => ticket(state, order, hint), regina: () => reginaCard(state) };
   return frame({
     place: 'trattoria',
     title: 'Rosmarino',
     coins: state.coins,
     speaker: ui.message ? ui.speaker : 'Nonna Regina',
-    message: [ui.message, advise(state, ui, order, waiting[0], ready)].filter(Boolean).join(' '),
+    message: [ui.message, advise(state, ui, order, waiting[0], ready, hint)].filter(Boolean).join(' '),
     landscape: ui.landscape,
     scene: room(state, ui),
     mainAction: { action: 'cook', value: ready ? `${order.id}:${ready.recipeId}` : '', label: 'Cucina', disabled: !ready },

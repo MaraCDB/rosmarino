@@ -52,7 +52,7 @@ const pastaHeap = (recipe, x, y, rx, height) => {
   const { food, color, edge, width } = PASTA[recipe];
   return ingredient(food, heap(x, y, rx, height, edge, strands(width > 8 ? 22 : 30, x, y - height * 0.32, rx * 1.02, height * 0.72, width, color, edge)));
 };
-const cubes = (count, x, y, rx, ry, scale) => ingredient('pomodori', scattered(count, x, y, rx, ry).map(([left, top, angle]) => tomatoCube(left, top, angle, scale)).join(''));
+const cubes = (count, x, y, rx, ry, scale, from) => ingredient('pomodori', scattered(count, x, y, rx, ry, from).map(([left, top, angle]) => tomatoCube(left, top, angle, scale)).join(''));
 const leaves = (places, size = 2.2) => ingredient('basilico', places.map(([x, y, angle]) => leaf(x, y, size, angle, '#46b95a')).join(''));
 const rounds = (places, scale = 2.7, color) => ingredient('zucchine', places.map(([x, y]) => zucchiniRound(x, y, scale, color)).join(''));
 const wholeTomato = (x, y, scale) => prop('pomodori', x, y, scale);
@@ -117,7 +117,7 @@ const garlicScene = ({ taps }) => hob(taps > 0) + (taps === 0 ? prop('olio', -10
 const choppingBowl = (content) => at(100, -88, bowl(content), 0.5);
 const cutTomatoScene = ({ recipe, taps, total }) => {
   const isPair = recipe === 'bruschetta';
-  const slots = isPair ? [[-112, 42], [0, 42]] : [[-104, 2], [20, 2], [20, 84], [-104, 84]];
+  const slots = isPair ? [[-112, 42], [0, 42]] : [[-104, 2], [20, 2], [20, 84], [-104, 84]].slice(0, total);
   const size = isPair ? 2.7 : 2.35;
   const cutsEach = isPair ? 2 : 1;
   const current = Math.floor(taps / cutsEach);
@@ -144,13 +144,14 @@ const cutZucchiniScene = ({ taps, total }) => {
 };
 
 /** The point around which one turns in each stirring scene, in the units of the scene. */
-export const STIR_CENTERS = { sauce: [0, 16], beat: [0, 6], knead: [0, 30] };
+export const STIR_CENTERS = { sauce: [0, 16], beat: [0, 6], knead: [0, 30], salad: [0, -16] };
 const tenth = (value) => Math.round(value * 10) / 10;
 const orbiting = (tool, [x, y], across, down, tilt) => (angle) => tool(tenth(x + Math.cos(angle) * across), tenth(y + Math.sin(angle) * down), tenth(tilt + Math.cos(angle) * 14));
 const kneadingHand = (push, side) => hand(side * tenth(108 - push * 56), tenth(84 - push * 62), side);
 const STIR_TOOLS = {
   sauce: orbiting(spoon, STIR_CENTERS.sauce, 62, 22, 28),
   beat: orbiting(whisk, STIR_CENTERS.beat, 58, 18, 26),
+  salad: orbiting(spoon, STIR_CENTERS.salad, 66, 18, 28),
   knead: (angle) => kneadingHand(Math.max(0, -Math.sin(angle)), -1) + kneadingHand(Math.max(0, Math.sin(angle)), 1),
 };
 
@@ -173,7 +174,17 @@ const faucet = shadow(112, -44, 40, 8) + rope('M112-50V-112Q112-140 84-140T56-11
 const sink = (content) => box(-174, -40, 348, 194, 36, '#fff') + clipped('<rect x="-152" y="-22" width="304" height="156" rx="26"/>', box(-152, -22, 304, 156, 0, '#b8c0d8', '') + flatPath('M-152 134L-124 82H124L152 134Z', '#dfe4f1') + oval(0, 112, 30, 11, '#5a6080', line(4)) + content) + box(-152, -22, 304, 156, 26, 'none') + stroke('M-140 145H70', 4, '#dfe4f1');
 const DRIPS = 'M-54 50V106M-18 56V110M18 56V110M54 50V106';
 const drainingWater = flat(0, 112, 104, 17, '#7fd0f5') + oval(0, 113, 26, 9, '#5a6080', line(4)) + stroke('M-84 108q16-9 32 0M48 116q16-9 32 0', 4, '#e6f8ff') + stroke(DRIPS, 13) + stroke(DRIPS, 7, '#7fd0f5');
-const drainScene = ({ taps }) => {
+const COLANDER_MOUTH = '<path d="M-118-160H118V-20A118 34 0 0 1-118-20Z"/>';
+const washScene = ({ taps, total }) => {
+  const isRunning = taps > 0 && taps < total;
+  const greens = taps > 1 ? leaves([[-92, -30, -50], [-46, -26, 20], [44, -24, -20], [90, -32, 50]], 2.2) : '';
+  const stream = stroke('M56-98V-42', 18) + stroke('M56-98V-42', 11, '#7fd0f5') + stroke('M53-96V-48', 3, '#e6f8ff');
+  const drops = bubbles([[-74, -66, 6], [-22, -84, 7], [12, -46, 5], [64, -72, 6], [-44, -40, 5]]);
+  return faucet + sink(isRunning ? drainingWater : '') + (taps < 2 ? prop('basilico', -112, -96, 2.1) : '')
+    + at(0, -20, colander('') + clipped(COLANDER_MOUTH, wholeTomato(-60, -34, 2) + wholeTomato(58, -32, 2) + wholeTomato(0, -28, 2.1) + greens)) + (isRunning ? stream : '') + (taps ? drops : '');
+};
+const drainScene = ({ recipe, taps, total }) => {
+  if (recipe === 'insalata') return washScene({ taps, total });
   if (taps === 2) return hob(true) + pan(ingredient('sauce', flat(0, 16, 116, 42, '#d6301f')), pastaHeap('spaghetti', 0, 24, 104, 74) + mixedPasta()) + steam(0, -62, 1);
   if (taps === 0) return faucet + at(-86, -100, shadow(0, 92, 116) + pot(water(-24, 112, 28), pastaHeap('spaghetti', 0, -24, 92, 40)) + steam(0, -70, 0.8), 0.64) + sink('') + at(0, -20, colander(''));
   return faucet + sink(drainingWater) + at(0, -20, colander('') + pastaHeap('spaghetti', 0, -16, 104, 62)) + steam(-20, -102, 0.9);
@@ -206,7 +217,16 @@ const rubScene = ({ taps }) => {
 };
 
 const dressing = (places) => ingredient('olio', places.map(([x, y, size]) => flat(x, y, size, size * 0.62, '#f2c230') + flat(x - size * 0.3, y - size * 0.2, size * 0.3, size * 0.16, '#fff0a0')).join(''));
-const brusScene = ({ recipe, taps }) => {
+const SALAD_BOWL = ['#ffc629', '#fff0a0', '#d99a12'];
+const saladScene = ({ taps, total, toolAngle }) => {
+  const drops = dressing([[-62, -30, 13], [30, -40, 12], [72, -22, 13], [-20, -8, 12]].slice(0, Math.ceil((taps / total) * 4)));
+  const greens = leaves(scattered(6, 0, -26, 96, 24, taps + 1), 2.1);
+  return prop('olio', -84, -104, 2.2) + prop('sale', 92, -98, 2) + at(0, 12, bowl('', ...SALAD_BOWL) + cubes(22, 0, -22, 106, 28, 3.2, taps) + drops + greens) + stirTool('salad', toolAngle);
+};
+const tearScene = ({ taps, total }) => (taps < total ? prop('basilico', 0, -104, 2.4) : '')
+  + at(0, 12, bowl('', ...SALAD_BOWL) + cubes(22, 0, -22, 106, 28, 3.2) + leaves([[-60, -30, -40], [4, -44, 10], [62, -30, 48], [-22, -12, -70], [32, -10, 80], [-90, -20, 20]].slice(0, taps * 2), 2.1));
+const brusScene = ({ recipe, taps, total }) => {
+  if (recipe === 'insalata') return tearScene({ taps, total });
   const waiting = (taps < 1 ? prop('olio', -30, -92, 2.2) : '') + (taps < 2 ? at(taps ? -20 : 54, 0, wholeTomato(0, -80, 1.7)) : '') + (taps < 3 ? prop('basilico', 126, -88, 2) : '');
   if (recipe === 'panzanella') {
     const bread = ingredient('pane', scattered(16, 0, -22, 100, 26).sort((a, b) => a[1] - b[1]).map(([x, y, angle]) => breadCube(x, y, angle, 2.9)).join(''));
@@ -360,7 +380,7 @@ const toppingScene = ({ taps }) => {
 
 const SCENES = {
   water: waterScene, boil: boilScene, garlic: garlicScene, cutT: cutTomatoScene, sauce: sauceScene, drain: drainScene, plate: plateScene, toast: toastScene, rub: rubScene, brus: brusScene, cutZ: cutZucchiniScene, zpan: zucchiniPanScene,
-  beat: beatScene, omelet: omeletScene, flour: flourScene, knead: kneadScene, roll: rollScene, cutP: cutPastaScene, butter: butterScene, oven: ovenScene, tart: tartScene, stretch: stretchScene, topping: toppingScene,
+  beat: beatScene, omelet: omeletScene, flour: flourScene, knead: kneadScene, roll: rollScene, cutP: cutPastaScene, butter: butterScene, oven: ovenScene, tart: tartScene, stretch: stretchScene, topping: toppingScene, salad: saladScene,
 };
 
 const backdrop = (counterTop) => wide(-900, counterTop + 900, '#a5dfd8')

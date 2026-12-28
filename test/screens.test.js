@@ -8,6 +8,7 @@ import { START, currentStep, isStepDone, startCooking } from '../site/rules.js';
 import { createState, createStore } from '../site/save.js';
 import { albumPages } from '../site/screens/album.js';
 import { createStir, followStir } from '../site/screens/kitchen.js';
+import { suggestDish } from '../site/screens/words.js';
 
 const env = { random: () => 0.4, month: () => 5, now: () => 0, start: START };
 const stateWith = (changes) => ({ ...createState(), ...changes });
@@ -417,7 +418,7 @@ test('eight turns finish the step and extra turns do nothing', () => {
 
 test('every recipe can be cooked from start to finish through the actions', () => {
   const recipeIds = Object.keys(RECIPES);
-  assert.equal(recipeIds.length, 11);
+  assert.equal(recipeIds.length, 12);
   for (const recipeId of recipeIds) {
     const state = cookingWith({ [recipeId]: 2 }, recipeId);
     const ui = createUi();
@@ -486,7 +487,7 @@ const stirringStep = (sceneId, changes = {}) => {
 };
 
 test('a redraw leaves the tool where it is, also after a drag and a tap', () => {
-  assert.deepEqual(Object.keys(STIRRING).sort(), ['beat', 'knead', 'sauce']);
+  assert.deepEqual(Object.keys(STIRRING).sort(), ['beat', 'knead', 'salad', 'sauce']);
   Object.keys(STIRRING).forEach((sceneId) => {
     const state = stirringStep(sceneId);
     const ui = createUi();
@@ -786,6 +787,47 @@ test('with too few coins the price is off, the words are kind and the focus goes
   assert.match(speechOf(show(state, { itemId: 'olio' })), /Manca 1 moneta:/);
 });
 
+const shortOfCoins = (view, orders) => placeWith(view, { coins: 4, done: 3, inv: { padella: 1, olio: 1, sale: 1 }, orders });
+const spaghettiForMarina = orderOf({ spaghetti: 1 }, { c: 'marina' });
+
+test('a product too dear brings the hint for a dish in reach', () => {
+  const state = shortOfCoins('spesa', [spaghettiForMarina, orderOf({ bruschetta: 1 }, { id: 2, seat: 1 })]);
+  assert.match(speechOf(show(state, { shop: 'cas', itemId: 'pentola' })), /^<b>Nonna Regina<\/b> Pentola: mancano 4 monete\. Intanto fai la bruschetta per il Signor Ugo\.$/);
+  assert.doesNotMatch(speechOf(show(state, { itemId: 'aglio' })), /Intanto/);
+});
+
+test('an order too dear brings the hint for another customer, in the speech and in the box', () => {
+  const state = shortOfCoins('trattoria', [spaghettiForMarina, orderOf({ insalata: 1 }, { id: 2, c: 'bruna', seat: 1 })]);
+  const hint = 'Intanto fai l’insalata di pomodori per Bruna la fornaia.';
+  const html = show(state, { orderId: 1, panel: 'order' });
+  assert.equal(speechOf(html), `<b>Nonna Regina</b> Per Marina ti mancano 6 cose. ${hint}`);
+  assert.ok(html.slice(html.indexOf('role="dialog"')).includes(hint));
+  assert.doesNotMatch(show(state, { orderId: 2, panel: 'order' }), /Intanto/);
+});
+
+test('without a dish in reach the words stay the same', () => {
+  const state = shortOfCoins('trattoria', [spaghettiForMarina, orderOf({ tagliatelle: 1 }, { id: 2, seat: 1 })]);
+  assert.doesNotMatch(show(state, { orderId: 1, panel: 'order' }), /Intanto/);
+  assert.match(speechOf(show({ ...state, view: 'spesa' }, { shop: 'cas', itemId: 'pentola' })), /^<b>Pentola<\/b> .*Mancano 4 monete: cucina un piatto e torna!$/);
+});
+
+test('an order the coins can pay gives no hint', () => {
+  const state = placeWith('trattoria', { coins: 90, done: 3, orders: [spaghettiForMarina, orderOf({ insalata: 1 }, { id: 2, seat: 1 })] });
+  assert.doesNotMatch(show(state, { orderId: 1, panel: 'order' }), /Intanto/);
+});
+
+test('the hint has the right article for every dish', () => {
+  const dishes = Object.fromEntries(Object.keys(RECIPES).map((recipe) => {
+    const orders = [orderOf({ [recipe]: 1 })];
+    const state = placeWith('trattoria', { coins: 90, done: 7, got: { limone: 1 }, orders });
+    return [recipe, suggestDish(state)];
+  }));
+  assert.deepEqual(Object.values(dishes).map((text) => text.replace(/^Intanto fai (.*) per il Signor Ugo\.$/, '$1')), [
+    'gli spaghetti al pomodoro', 'la bruschetta', 'la frittata di zucchine', 'le tagliatelle al burro', 'la crostata di fragole', 'gli spaghetti al limone',
+    'i biscotti delle feste', 'la frittata al basilico', 'la panzanella', 'la zuppa di zucchine', 'la pizza di Rocco', 'l’insalata di pomodori',
+  ]);
+});
+
 test('the book shows Preso after buying', () => {
   const state = placeWith('spesa', { done: 3, coins: 100 });
   const ui = { ...createUi(), shop: 'lib' };
@@ -900,7 +942,7 @@ test('the last page has no next button', () => {
 
 test('the pages of a tab show every card once, in both shapes', () => {
   const state = placeWith('collezione');
-  const counts = { piatti: 11, clienti: 5, ricettario: 12 };
+  const counts = { piatti: 12, clienti: 5, ricettario: 12 };
   for (const [albumTab, count] of Object.entries(counts)) {
     for (const landscape of [false, true]) {
       const labels = albumPages(state, albumTab, env, landscape).flatMap((_, albumPage) => cardsOf(show(state, { landscape, albumTab, albumPage })));
