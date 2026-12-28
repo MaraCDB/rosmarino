@@ -1,5 +1,5 @@
 import { TROPHIES } from './data.js';
-import { createDevice, isEmbedded } from './device.js';
+import { createDevice, enterFullScreen, isEmbedded } from './device.js';
 import { isAside } from './frame.js';
 import { START, awardTrophies, fillOrders, isStepDone, leaveKitchen, lendCoins } from './rules.js';
 import { createStore } from './save.js';
@@ -93,7 +93,7 @@ const isControl = ({ action, value }) => ({ dataset }) => dataset.action === act
 
 /**
  * The enabled control that gets the focus when a box closes, a screen opens or the focused control goes away:
- * the opener of the box or the chosen object, else the big button, else the first customer, else the first of the scene. Never the house or the menu.
+ * the opener of the box or the chosen object, else the big button, else the first customer, else the first of the scene. Never the house, the full-screen button or the menu.
  */
 export const controlAfterBox = (controls, opener = {}) => {
   const candidates = controls.filter((control) => !isAside(control));
@@ -168,7 +168,8 @@ export function startGame() {
     if (!isKey && wasStirring()) return;
     const element = target.closest('[data-action]');
     if (!element || element.disabled) return;
-    act(element.dataset.action, element.dataset.value, timeStamp, { isKey });
+    if (element.dataset.action === 'fullScreen') enterFullScreen(document.documentElement);
+    else act(element.dataset.action, element.dataset.value, timeStamp, { isKey });
   });
   app.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;

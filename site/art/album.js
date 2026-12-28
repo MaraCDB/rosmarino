@@ -23,7 +23,7 @@ const SHAPES = {
   },
   landscape: {
     size: 17.8, titleSize: 17.8, tabSize: 17.8, buttonSize: 19,
-    tabs: { x: 73, y: 0, height: 76, widths: [84, 88, 92, 122] },
+    tabs: { x: 73, y: 0, height: 76, widths: [72, 78, 82, 106] },
     book: { x: 6, y: 80, width: 588, height: 268 },
     content: { y: 94, height: 188, width: 268 },
     button: { y: 278, width: 134, height: 76, margin: 12 },

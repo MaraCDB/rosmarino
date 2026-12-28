@@ -3,6 +3,7 @@ import { isAside } from './frame.js';
 export const FRAME_KEY = 'rosmarino.frame';
 
 const PHONE_QUERY = '(min-width: 560px) and (min-height: 560px) and (hover: hover) and (pointer: fine)';
+const INSTALLED_QUERY = '(display-mode: fullscreen), (display-mode: standalone)';
 const CONSOLE_QUERY = '(min-width: 1120px) and (min-height: 560px) and (hover: hover) and (pointer: fine)';
 const EMBEDDED = /^#(console|incorporato)$/;
 const SHEET_SCROLL = 90;
@@ -10,6 +11,18 @@ const SHORT_HEIGHT = 640;
 const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const NEAREST_STEP = 6;
 const SIDE_WEIGHT = 2.2;
+
+/** True when the full-screen button makes sense: the browser allows it, and the game does not already fill the screen or live in another page. */
+export const offersFullScreen = ({ enabled, embedded, installed, full }) => Boolean(enabled) && !embedded && !installed && !full;
+
+/** Fills the screen with the page; to be called inside a click. A refusal is ignored. */
+export async function enterFullScreen(page) {
+  try {
+    await page.requestFullscreen({ navigationUI: 'hide' });
+  } catch {
+    return;
+  }
+}
 
 /** True when the address says that the game is shown inside another page. */
 export const isEmbedded = (hash) => EMBEDDED.test(hash);
@@ -71,6 +84,7 @@ export function createDevice({ root, storage, onBack, onResize }) {
   const versions = root.querySelector('#versions');
   const phone = matchMedia(PHONE_QUERY);
   const wideScreen = matchMedia(CONSOLE_QUERY);
+  const installed = matchMedia(INSTALLED_QUERY);
   const embedded = isEmbedded(location.hash);
   let choice = readFrame(storage);
   let shape = {};
@@ -92,15 +106,22 @@ export function createDevice({ root, storage, onBack, onResize }) {
   const findTargets = () => [...app.querySelectorAll('[data-action]:not(:disabled), a[href], input')]
     .filter((element) => !element.closest('[inert]') && element.getClientRects().length);
   const findMain = (targets) => targets.find((element) => element.matches('.main'));
+  const findStart = (targets) => findMain(targets) ?? targets.find((element) => !isAside(element));
   const press = (element) => element?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   const move = (key) => {
     const targets = findTargets();
     const current = targets.indexOf(document.activeElement);
     const rectangles = targets.map((element) => (element.querySelector('[data-hit]') ?? element).getBoundingClientRect());
-    const start = findMain(targets) ?? targets.find((element) => !isAside(element));
+    const start = findStart(targets);
     const next = current < 0 && start ? targets.indexOf(start) : nextFocus(current, rectangles, key);
     if (next === current) app.querySelector('.sheet .body')?.scrollBy(0, DIRECTIONS[key][1] * SHEET_SCROLL);
     targets[next]?.focus();
+  };
+  const applyFullScreen = () => {
+    const wasOnButton = document.activeElement?.matches('.expand');
+    const isOffered = offersFullScreen({ enabled: document.fullscreenEnabled, embedded, installed: installed.matches, full: document.fullscreenElement });
+    root.toggleAttribute('data-expandable', isOffered);
+    if (wasOnButton && !isOffered) findStart(findTargets())?.focus();
   };
   const buttons = {
     a: () => {
@@ -133,7 +154,7 @@ export function createDevice({ root, storage, onBack, onResize }) {
   app.addEventListener('pointerdown', () => delete root.dataset.choosing);
   document.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'Escape') buttons.b();
+    if (event.key === 'Escape' && !document.fullscreenElement) buttons.b();
     if (!DIRECTIONS[event.key] || event.target.matches('input')) return;
     event.preventDefault();
     root.dataset.choosing = '';
@@ -141,6 +162,9 @@ export function createDevice({ root, storage, onBack, onResize }) {
   });
   phone.addEventListener('change', applyFrame);
   wideScreen.addEventListener('change', applyFrame);
+  installed.addEventListener('change', applyFullScreen);
+  document.addEventListener('fullscreenchange', applyFullScreen);
   new ResizeObserver(measure).observe(app);
   applyFrame();
+  applyFullScreen();
 }

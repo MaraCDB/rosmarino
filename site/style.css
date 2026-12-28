@@ -27,10 +27,15 @@ button:disabled { cursor: default; }
 .backdrop { height: 100%; }
 .tags { position: absolute; z-index: 2; inset: 10px 10px auto; display: flex; gap: 6px; pointer-events: none; }
 .tag { height: 46px; min-width: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 #23264d40; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; pointer-events: auto; }
-.tag svg { width: 28px; height: 28px; }
+.tag svg { flex: none; width: 28px; height: 28px; }
 .home { padding: 0; }
 .home svg { width: 34px; height: 34px; }
 .coins { margin-left: auto; }
+.expand { display: none; margin-left: auto; padding: 0; }
+.coins + .expand { margin-left: 0; }
+[data-expandable] .expand { display: flex; }
+.landscape[data-place="cucina"] .coins { order: 1; }
+.landscape[data-place="cucina"] .expand { margin-left: 0; }
 .speech { overflow-wrap: anywhere; background: #fff; padding: 9px 16px; border-radius: 22px 22px 22px 6px; box-shadow: 0 4px 0 #23264d40; font-size: 16px; font-weight: 600; }
 .stage > .speech { position: absolute; z-index: 2; top: 66px; left: 12px; right: 12px; width: fit-content; margin: 0 auto; }
 .portrait[data-bubble="above"] .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); }
@@ -71,6 +76,10 @@ button:disabled { cursor: default; }
   .portrait .stage > .speech { padding: 6px 12px; font-size: 14px; }
 }
 @container (max-width: 350px) {
+  [data-expandable] .portrait .tags { gap: 4px; }
+  [data-expandable] .portrait .tag:not(.home, .expand) { padding: 0 7px; font-size: 15px; }
+  [data-expandable] .portrait .coins { gap: 3px; }
+  [data-expandable] .portrait .coins svg { width: 22px; height: 22px; }
   .portrait .places { gap: 3px; }
   .portrait .place { min-width: 44px; border-width: 2px; font-size: 11.5px; }
 }
@@ -90,6 +99,7 @@ button:disabled { cursor: default; }
 
 .logo { position: absolute; inset: 14px 8px auto; line-height: 0; text-align: center; }
 .logo img { width: min(100%, 480px); height: auto; }
+[data-expandable] .portrait .logo { top: 28px; }
 .portrait .logo img { width: min(100%, 480px, 46cqh); }
 .landscape .logo img { width: min(100%, 390px); }
 .asides { order: 2; display: flex; flex-wrap: wrap; justify-content: center; }

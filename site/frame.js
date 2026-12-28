@@ -3,6 +3,7 @@ import { INK, box, escapeText, flat, line, oval, path, picture } from './art/dra
 const drawIcon = (content) => picture('0 0 40 40', content, 'aria-hidden="true"');
 
 const HOME_ICON = drawIcon(path('M5 20L20 6L35 20', 'none', line(4)) + path('M9 18V34H31V18L20 8Z', '#fff', line(3)) + path('M4 20L20 5L36 20L31 21L20 12L9 21Z', '#ef4f3c', line(3)) + path('M16 34V24H24V34', '#16918d', line(3)));
+const FULL_SCREEN_ICON = drawIcon(path('M6 15V6H15M25 6H34V15M34 25V34H25M15 34H6V25', 'none', line(5)) + path('M14 14H26V26H14Z', '#ffc629', line(3)));
 const COIN_ICON = drawIcon(oval(20, 20, 15, 15, '#ffc629', line(4)) + flat(20, 20, 6, 6, '#e29b12'));
 
 const PLACES = {
@@ -26,8 +27,8 @@ export const actionAttributes = (action, value = '') => `data-action="${action}"
 /** The big button. */
 export const mainButton = ({ action, value, label, disabled = false }) => `<button class="main" ${actionAttributes(action, value)}${disabled ? ' disabled' : ''}>${escapeHtml(label)}</button>`;
 
-/** True for the controls that never get the starting focus: the house and the menu of the places. */
-export const isAside = ({ dataset, className }) => dataset.action === 'home' || className === 'place';
+/** True for the controls that never get the starting focus: the house, the full-screen button and the menu of the places. */
+export const isAside = ({ dataset, className }) => ['home', 'fullScreen'].includes(dataset.action) || className === 'place';
 
 const placeButton = (place, current) => `<button class="place" ${actionAttributes('go', place)}${place === current ? ' aria-current="page"' : ''}>${PLACES[place].icon}<span>${PLACES[place].label}</span></button>`;
 
@@ -37,6 +38,8 @@ const homeTag = (place) => {
   const label = ['trattoria', 'crea'].includes(place) ? 'Torna al titolo' : 'Torna in sala';
   return `<button class="tag home" ${actionAttributes('home')} aria-label="${label}">${HOME_ICON}</button>`;
 };
+
+const FULL_SCREEN_BUTTON = `<button class="tag expand" ${actionAttributes('fullScreen')} aria-label="Schermo intero">${FULL_SCREEN_ICON}</button>`;
 
 const speech = (speaker, message) => `<p class="speech">${speaker ? `<b>${escapeHtml(speaker)}</b> ` : ''}${escapeHtml(message)}</p>`;
 
@@ -50,7 +53,7 @@ export function frame({ place, title, subtitle, coins, speaker, message, scene, 
   const bubble = message ? speech(speaker, message) : '';
   const headingInPanel = landscape && (controls === undefined || place === 'cucina');
   return `<div class="frame ${landscape ? 'landscape' : 'portrait'}${controls === undefined ? '' : ' custom'}" data-place="${place}"${BUBBLE_OVER_SCENE.includes(place) ? '' : ' data-bubble="above"'}>
-<div class="stage"><div class="tags">${place === 'title' ? '' : homeTag(place)}${headingInPanel ? '' : heading}${coins === undefined ? '' : `<p class="tag coins" aria-label="${Number(coins)} monete">${COIN_ICON}<span>${Number(coins)}</span></p>`}</div>
+<div class="stage"><div class="tags">${place === 'title' ? '' : homeTag(place)}${headingInPanel ? '' : heading}${coins === undefined ? '' : `<p class="tag coins" aria-label="${Number(coins)} monete">${COIN_ICON}<span>${Number(coins)}</span></p>`}${FULL_SCREEN_BUTTON}</div>
 ${landscape ? '' : bubble}<div class="scene">${scene}</div></div>
 <div class="band">${headingInPanel ? heading : ''}${landscape ? bubble : ''}${controls ?? placeBand(place)}${mainAction ? mainButton(mainAction) : ''}</div>
 </div>`;

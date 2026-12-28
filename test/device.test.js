@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FRAME_KEY, isEmbedded, nextFocus, readFrame, readShape, writeFrame } from '../site/device.js';
+import { FRAME_KEY, enterFullScreen, isEmbedded, nextFocus, offersFullScreen, readFrame, readShape, writeFrame } from '../site/device.js';
 
 const square = (x, y) => ({ x, y, width: 50, height: 50 });
 const blockedStorage = {
@@ -10,6 +10,22 @@ const blockedStorage = {
 
 test('only the two known addresses mean that the game is inside another page', () => {
   assert.deepEqual(['#incorporato', '#console', '', '#altro'].map(isEmbedded), [true, true, false, false]);
+});
+
+test('full screen is offered only when it is allowed and not already there', () => {
+  const allowed = { enabled: true, embedded: false, installed: false, full: null };
+  assert.equal(offersFullScreen(allowed), true);
+  for (const change of [{ enabled: false }, { enabled: undefined }, { embedded: true }, { installed: true }, { full: {} }]) {
+    assert.equal(offersFullScreen({ ...allowed, ...change }), false);
+  }
+});
+
+test('full screen is asked at once and a refusal is ignored', async () => {
+  const asked = [];
+  const entering = enterFullScreen({ requestFullscreen: (options) => { asked.push(options); return Promise.reject(new TypeError('refused')); } });
+  assert.deepEqual(asked, [{ navigationUI: 'hide' }]);
+  await entering;
+  await enterFullScreen({});
 });
 
 test('the shape tells wide from tall and short from high', () => {

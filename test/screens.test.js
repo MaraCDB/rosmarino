@@ -100,6 +100,17 @@ test('the band always shows the same five places and marks the open one', () => 
   }
 });
 
+test('every screen has one full-screen button, after the house and the coins', () => {
+  for (const view of ['title', 'crea', 'armadio', 'trattoria', 'servizio', 'cucina', 'orto', 'spesa', 'dispensa', 'collezione']) {
+    for (const landscape of [false, true]) {
+      const state = stateWith({ view, name: 'Mara', orders: [orderOf({ spaghetti: 1 })], rec: 'spaghetti', oid: 1, qty: 1, step: 2, n: 1, bill: billOf() });
+      const tags = show(state, { landscape }).match(/<div class="tags">([^]*?)<\/div>/)[1];
+      assert.equal(countOf(tags, /<button class="tag expand" data-action="fullScreen" data-value="" aria-label="Schermo intero">/g), 1);
+      assert.ok(tags.lastIndexOf('data-action="fullScreen"') > Math.max(tags.indexOf('coins'), tags.indexOf('data-action="home"')));
+    }
+  }
+});
+
 test('pressing the open place changes nothing, saves nothing and draws nothing', () => {
   const openUi = { shop: 'fer', itemId: 'pentola', albumTab: 'clienti', albumPage: 1, message: 'Ciao', speaker: 'Bruna' };
   for (const view of ['trattoria', 'orto', 'spesa', 'dispensa', 'collezione']) {
