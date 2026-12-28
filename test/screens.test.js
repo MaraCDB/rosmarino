@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { frame, panel } from '../site/frame.js';
-import { createUi, perform, renderScreen } from '../site/game.js';
+import { createUi, isTooSoon, perform, renderScreen } from '../site/game.js';
 import { START } from '../site/rules.js';
 import { createState } from '../site/save.js';
 
@@ -85,6 +85,13 @@ test('orders and loans arrive in the dining room but not while choosing the look
   assert.equal(choosing.orders.length, 1);
   assert.ok(choosing.coins > 0);
   assert.match(ui.message, /presta/);
+});
+
+test('every action is ignored for 250 ms after a screen change', () => {
+  assert.equal(isTooSoon(0, -Infinity), false);
+  assert.equal(isTooSoon(1000, 1000), true);
+  assert.equal(isTooSoon(1249, 1000), true);
+  assert.equal(isTooSoon(1250, 1000), false);
 });
 
 test('a box always has one way to close it', () => {

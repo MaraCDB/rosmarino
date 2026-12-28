@@ -6,7 +6,7 @@ import { createStore } from './save.js';
 import * as character from './screens/character.js';
 import * as title from './screens/title.js';
 
-const MAIN_BUTTON_PAUSE = 250;
+const SCREEN_CHANGE_PAUSE = 250;
 const BEFORE_GAME = ['title', 'crea'];
 const NAMING = ['crea', 'armadio'];
 const WITHOUT_LOANS = [...BEFORE_GAME, 'armadio', 'cucina', 'servizio'];
@@ -67,6 +67,9 @@ export function perform(state, ui, env, action, value) {
   ui.message = [ui.message, ...news].filter(Boolean).join(' ');
 }
 
+/** True right after a screen change, when a second quick tap must not count. */
+export const isTooSoon = (time, screenChangedAt) => time - screenChangedAt < SCREEN_CHANGE_PAUSE;
+
 const openStorage = () => {
   try {
     return window.localStorage;
@@ -103,6 +106,7 @@ export function startGame() {
     announcer.textContent = app.querySelector('.speech')?.textContent ?? '';
   };
   const act = (action, value, time) => {
+    if (isTooSoon(time, screenChangedAt)) return;
     const { view } = state;
     perform(state, ui, env, action, value);
     if (state.view !== view) screenChangedAt = time;
@@ -113,7 +117,6 @@ export function startGame() {
   app.addEventListener('click', ({ target, timeStamp }) => {
     const element = target.closest('[data-action]');
     if (!element || element.disabled) return;
-    if (element.matches('.main') && timeStamp - screenChangedAt < MAIN_BUTTON_PAUSE) return;
     act(element.dataset.action, element.dataset.value, timeStamp);
   });
   app.addEventListener('keydown', (event) => {
