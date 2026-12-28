@@ -1,10 +1,11 @@
 import { TROPHIES } from './data.js';
 import { createDevice } from './device.js';
 import { frame, placeLabel } from './frame.js';
-import { START, awardTrophies, fillOrders, leaveKitchen, lendCoins } from './rules.js';
+import { START, awardTrophies, fillOrders, isStepDone, leaveKitchen, lendCoins } from './rules.js';
 import { createStore } from './save.js';
 import * as character from './screens/character.js';
 import * as dining from './screens/dining.js';
+import * as kitchen from './screens/kitchen.js';
 import * as title from './screens/title.js';
 
 const SCREEN_CHANGE_PAUSE = 250;
@@ -16,7 +17,7 @@ const PLAYER = { action: 'wardrobe', value: 'player' };
 const TITLE_IS_BEHIND = ['trattoria', ...BEFORE_GAME];
 
 /** The screen of each `state.view`. A place without one shows an empty place. */
-export const SCREENS = { title, crea: character, armadio: character, trattoria: dining, servizio: dining.service };
+export const SCREENS = { title, crea: character, armadio: character, trattoria: dining, servizio: dining.service, cucina: kitchen };
 
 const emptyPlace = {
   actions: {},
@@ -71,16 +72,19 @@ export function perform(state, ui, env, action, value) {
   ui.message = [ui.message, ...news].filter(Boolean).join(' ');
 }
 
-/** True right after a new screen or box, when a second quick tap must not count. */
+/** What the buttons are about: screen, box, cooking step and whether the step is finished. */
+export const momentOf = (state, { panel }) => [state.view, panel, state.step, isStepDone(state)].join();
+
+/** True right after a change of moment, when a second quick tap must not count. */
 export const isTooSoon = (time, screenChangedAt) => time - screenChangedAt < SCREEN_CHANGE_PAUSE;
 
 const isControl = ({ action, value }) => ({ dataset }) => dataset.action === action && dataset.value === value;
 
 /**
- * The enabled control that gets the focus when a box closes: the one that opened it, else the big button,
- * else the first customer. The house leaves the room, so it is never chosen.
+ * The enabled control that gets the focus when a box closes, a screen opens or the focused control goes away:
+ * the opener of the box, else the big button, else the first customer, else the first of the scene. Never the house.
  */
-export const controlAfterBox = (controls, opener) => {
+export const controlAfterBox = (controls, opener = {}) => {
   const candidates = controls.filter(({ dataset }) => dataset.action !== 'home');
   return candidates.find(isControl(opener))
     ?? candidates.find(({ className }) => className === 'main')
@@ -111,7 +115,7 @@ export function startGame() {
 
   const controlsOf = (root) => [...root.querySelectorAll('[data-action]:not(:disabled)')];
   const findAction = (root, control) => controlsOf(root).find(isControl(control));
-  const draw = (pressed, previousView) => {
+  const draw = (pressed, previousView = state.view, isKey = false) => {
     const focused = app.contains(document.activeElement) ? document.activeElement : null;
     const hadSheet = app.querySelector('.sheet') !== null;
     app.innerHTML = renderScreen(state, ui, env);
@@ -119,29 +123,42 @@ export function startGame() {
     if (sheet) app.querySelector('.frame').inert = true;
     if (sheet && !hadSheet) opener = pressed;
     const isClosing = hadSheet && !sheet;
-    const isBackFromWardrobe = previousView === 'armadio' && state.view === 'trattoria';
     const kept = focused && (focused.id ? document.getElementById(focused.id) : findAction(sheet ?? app, focused.dataset));
-    const next = isClosing ? controlAfterBox(controlsOf(app), opener) : isBackFromWardrobe ? findAction(app, PLAYER) : kept;
+    const isNewView = previousView !== state.view;
+    const chooseFocus = () => {
+      if (sheet) return kept;
+      if (isClosing) return controlAfterBox(controlsOf(app), opener);
+      if (previousView === 'armadio' && state.view === 'trattoria') return findAction(app, PLAYER);
+      const isLost = isNewView ? isKey : focused && !kept;
+      return isLost ? controlAfterBox(controlsOf(app)) : kept;
+    };
+    const next = chooseFocus();
     if (next) {
       next.focus();
       if (next.matches('input')) next.setSelectionRange(next.value.length, next.value.length);
     } else sheet?.focus();
-    announcer.textContent = app.querySelector('.speech')?.textContent ?? '';
+    const spoken = app.querySelector('.speech')?.textContent ?? '';
+    if (announcer.textContent !== spoken) announcer.textContent = spoken;
   };
-  const act = (action, value, time) => {
+  const act = (action, value, time, { isKey = false, isStirring = false } = {}) => {
     if (isTooSoon(time, screenChangedAt)) return;
     const { view } = state;
-    const { panel } = ui;
+    const moment = momentOf(state, ui);
     perform(state, ui, env, action, value);
-    if (state.view !== view || ui.panel !== panel) screenChangedAt = time;
+    const isNewMoment = momentOf(state, ui) !== moment;
+    if (isNewMoment) screenChangedAt = time;
     store.save(state);
-    draw({ action, value }, view);
+    if (isStirring && !isNewMoment) kitchen.showTurns(app, state);
+    else draw({ action, value }, view, isKey);
   };
+  const wasStirring = kitchen.followStir(app, (time) => act('tap', 'object', time, { isStirring: true }));
 
-  app.addEventListener('click', ({ target, timeStamp }) => {
+  app.addEventListener('click', ({ target, timeStamp, detail }) => {
+    const isKey = detail === 0;
+    if (!isKey && wasStirring()) return;
     const element = target.closest('[data-action]');
     if (!element || element.disabled) return;
-    act(element.dataset.action, element.dataset.value, timeStamp);
+    act(element.dataset.action, element.dataset.value, timeStamp, { isKey });
   });
   app.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -163,7 +180,7 @@ export function startGame() {
     root: document.body,
     storage,
     onBack: () => {
-      if (state.view !== 'title') act('home', '', performance.now());
+      if (state.view !== 'title') act('home', '', performance.now(), { isKey: true });
     },
     onResize: (shape) => {
       Object.assign(ui, shape);

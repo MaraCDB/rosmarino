@@ -210,7 +210,11 @@ export function startCooking(state, orderId, recipeId, env) {
   return true;
 }
 
-const currentStep = (state) => (state.view === 'cucina' ? RECIPES[state.rec].steps[state.step] : undefined);
+/** The step being cooked; undefined outside the kitchen and after the last step. */
+export const currentStep = (state) => (state.view === 'cucina' ? RECIPES[state.rec].steps[state.step] : undefined);
+
+/** Whether the current step has all its taps. */
+export const isStepDone = (state) => state.n >= currentStep(state)?.count;
 
 /** Counts one tap on the current step. */
 export function tapStep(state) {

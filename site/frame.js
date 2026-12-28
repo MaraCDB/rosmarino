@@ -39,12 +39,13 @@ const speech = (speaker, message) => `<p class="speech">${speaker ? `<b>${escape
 
 /**
  * The complete HTML of a screen. `scene` is HTML; every other text is escaped here.
+ * `subtitle` is a small line above the title. In landscape the kitchen shows its title beside the scene.
  * `mainAction` is { action, value, label, disabled }. `controls` is HTML that replaces the four places.
  */
-export function frame({ place, title, coins, speaker, message, scene, mainAction, landscape, controls }) {
-  const heading = title ? `<h1 class="tag">${escapeHtml(title)}</h1>` : '';
+export function frame({ place, title, subtitle, coins, speaker, message, scene, mainAction, landscape, controls }) {
+  const heading = title ? `<h1 class="tag">${subtitle ? `<small>${escapeHtml(subtitle)}</small> ` : ''}${escapeHtml(title)}</h1>` : '';
   const bubble = message ? speech(speaker, message) : '';
-  const headingInPanel = landscape && controls === undefined;
+  const headingInPanel = landscape && (controls === undefined || place === 'cucina');
   return `<div class="frame ${landscape ? 'landscape' : 'portrait'}${controls === undefined ? '' : ' custom'}" data-place="${place}">
 <div class="stage"><div class="tags">${place === 'title' ? '' : homeTag(place)}${headingInPanel ? '' : heading}${coins === undefined ? '' : `<p class="tag coins" aria-label="${Number(coins)} monete">${COIN_ICON}<span>${Number(coins)}</span></p>`}</div>
 ${landscape ? '' : bubble}<div class="scene">${scene}</div></div>

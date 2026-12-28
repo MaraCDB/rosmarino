@@ -19,7 +19,7 @@ button:disabled { cursor: default; }
 .frame { container-type: size; height: 100%; display: grid; background: linear-gradient(var(--grape), #5a3aa6); }
 .frame.portrait { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 .frame.landscape { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 200px; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
-.frame.landscape.custom:not([data-place="title"], [data-place="servizio"]) { grid-template-columns: minmax(0, 1fr) 300px; }
+.frame.landscape.custom:not([data-place="title"], [data-place="servizio"], [data-place="cucina"]) { grid-template-columns: minmax(0, 1fr) 300px; }
 .stage { position: relative; margin: 5px 5px 0; border: 7px solid var(--bezel); border-radius: 26px; background: #ffdf9f; overflow: hidden; }
 .landscape .stage { margin: 5px 0 5px 5px; }
 .scene { position: absolute; inset: 0; }
@@ -33,8 +33,8 @@ button:disabled { cursor: default; }
 .coins { margin-left: auto; }
 .speech { overflow-wrap: anywhere; background: #fff; padding: 9px 16px; border-radius: 22px 22px 22px 6px; box-shadow: 0 4px 0 #23264d40; font-size: 16px; font-weight: 600; }
 .stage > .speech { position: absolute; z-index: 2; top: 66px; left: 12px; right: 12px; width: fit-content; margin: 0 auto; }
-.portrait:is([data-place="trattoria"], [data-place="servizio"]) .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.portrait:is([data-place="trattoria"], [data-place="servizio"]) .speech { position: relative; top: 0; left: 0; margin: 66px 12px 0; justify-self: center; }
+.portrait:is([data-place="trattoria"], [data-place="servizio"], [data-place="cucina"]) .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.portrait:is([data-place="trattoria"], [data-place="servizio"], [data-place="cucina"]) .speech { position: relative; top: 0; left: 0; margin: 66px 12px 0; justify-self: center; }
 .portrait:is([data-place="trattoria"], [data-place="servizio"]) .scene { position: relative; margin-top: calc(78px - 26cqh); }
 
 .band { display: grid; gap: 12px; padding: 12px; min-height: 0; }
@@ -42,7 +42,7 @@ button:disabled { cursor: default; }
 .landscape .band { align-content: safe center; gap: 10px; overflow-y: auto; scrollbar-width: none; }
 .landscape .band .tag { height: auto; min-height: 30px; background: none; box-shadow: none; color: #fff; font: 400 23px/1 var(--display); }
 .landscape .band .speech { border-radius: 16px; padding: 8px 12px; font-size: 14px; }
-@container (max-height: 400px) { .landscape .band:has(.speech) .tag { display: none; } }
+@container (max-height: 400px) { .landscape:not([data-place="cucina"]) .band:has(.speech) .tag { display: none; } }
 .places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .landscape .places { grid-template-columns: 1fr 1fr; }
 .place { height: 80px; display: grid; justify-items: center; align-content: center; gap: 4px; border-radius: 22px; background: #fff; box-shadow: 0 5px 0 var(--grape-dark); font-size: 13px; font-weight: 600; }
@@ -61,6 +61,19 @@ button:disabled { cursor: default; }
   .portrait .places ~ .main { min-height: 48px; font-size: 22px; }
   .portrait .stage > .speech { padding: 6px 12px; font-size: 14px; }
 }
+
+.tag:has(small) { flex-direction: column; gap: 2px; padding: 0 10px; font-size: 16px; font-weight: 700; }
+.tag small { font: 600 12px/1.1 Lexend, system-ui, sans-serif; white-space: normal; text-align: center; }
+.landscape .band .tag:has(small) { gap: 6px; padding: 0; }
+.landscape .band .tag small { font-size: 14px; }
+.portrait[data-place="cucina"] .scene { position: relative; }
+.cooking { position: relative; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cooking svg { position: absolute; inset: 0; }
+.cooking [role="button"] [data-hit] { fill: transparent !important; }
+.dots { display: flex; justify-content: center; gap: 8px; }
+.dots i { width: 16px; height: 16px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; }
+.landscape .dots { gap: 6px; }
+.dots .on { background: var(--sun); }
 
 .logo { position: absolute; inset: 14px 8px auto; line-height: 0; text-align: center; }
 .logo img { width: min(100%, 480px); height: auto; }
@@ -128,7 +141,7 @@ button.need i { font-weight: 700; text-decoration: underline; text-underline-off
 button.need:active { transform: translateY(4px); box-shadow: none; }
 div.need { background: #eeeaf6; }
 .guest { display: flex; align-items: center; gap: 14px; }
-.guest svg { flex: none; width: auto; height: 120px; }
+.guest svg { flex: none; width: auto; max-width: 40%; height: 120px; }
 .landscape + .veil .guest svg { height: 84px; }
 .guest div { display: grid; gap: 6px; }
 .landscape + .veil .guest div b { display: inline; }

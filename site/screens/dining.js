@@ -13,7 +13,8 @@ const coins = (amount) => count(amount, 'moneta', 'monete');
 const withArticle = (customerId) => `${customerId === 'ugo' ? 'il ' : ''}${CUSTOMERS[customerId].name}`;
 const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
 const nameOf = ({ id, kind }) => (kind === 'crop' ? PLANTS : ITEMS)[id].name;
-const portions = (recipeId, qty) => `${qty > 1 ? `${qty}\u00a0×\u00a0` : ''}${RECIPES[recipeId].name}`;
+/** The name of a dish, with the number of portions when they are more than one. */
+export const portions = (recipeId, qty) => `${qty > 1 ? `${qty}\u00a0×\u00a0` : ''}${RECIPES[recipeId].name}`;
 
 const dishesOf = (state, order) => Object.entries(order.items).map(([recipeId, qty]) => {
   const isDone = order.done.includes(recipeId);

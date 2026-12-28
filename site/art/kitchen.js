@@ -133,15 +133,24 @@ const cutZucchiniScene = ({ taps, total }) => {
     + (taps === total ? knife(14, 22, 74, 0.85) : knife(right + 2, 24, 26 - 18 * (1 - taps / total), 0.85));
 };
 
+/** Where the tool of each stirring scene turns, in the units of the scene: centre and radii of its ellipse. */
+export const STIR_ORBITS = {
+  sauce: { center: [0, 16], radius: [62, 22] },
+  beat: { center: [0, 6], radius: [58, 18] },
+  knead: { center: [0, 30], radius: [14, 7] },
+};
+const stirPoint = (sceneId, turn) => {
+  const { center: [x, y], radius: [across, down] } = STIR_ORBITS[sceneId];
+  return [Math.round(x + Math.cos(turn) * across), Math.round(y + Math.sin(turn) * down)];
+};
+
 const sauceScene = ({ taps, total }) => {
   const progress = taps / total;
   const turn = (taps * Math.PI) / 4;
   const color = mix('#ff8a70', '#d6301f', progress);
-  const x = Math.cos(turn) * 62;
-  const y = 16 + Math.sin(turn) * 22;
   return hob(true) + pan(ingredient('sauce', flat(0, 16, 116, 42, color) + at(0, 16, `<g transform="scale(1 .38) rotate(${taps * 45})">${stroke('M-84 0A84 84 0 0 1 0-84M50 0A50 50 0 0 1 0 50', 11, mix(color, '#ffffff', 0.4))}</g>`))
     + cubes(Math.round(18 * (1 - progress)), 0, 14, 100, 34, 2.4) + (progress > 0.4 ? ingredient('sauce', scattered(Math.round(progress * 9), 0, 16, 96, 32, 3).map(([left, top]) => oval(left, top, 8, 6, '#ff7a62', line(3, '#a3200f'))).join('')) : ''))
-    + spoon(Math.round(x), Math.round(y), Math.round(28 + Math.cos(turn) * 14)) + (progress > 0.4 ? steam(-70, -46, 0.5 + progress * 0.4) : '');
+    + spoon(...stirPoint('sauce', turn), Math.round(28 + Math.cos(turn) * 14)) + (progress > 0.4 ? steam(-70, -46, 0.5 + progress * 0.4) : '');
 };
 
 const mixedPasta = (count = 6) => ingredient('sauce', scattered(count, 0, -14, 96, 36, 1).map(([x, y, angle]) => at(x, y, path('M-24 0Q-16-14 0-10Q18-14 24 2Q10 14-4 8Q-18 14-24 0Z', '#e5402c', line(3)) + flat(-7, -3, 6, 2.5, '#ff9a86'), 1, angle)).join(''));
@@ -205,7 +214,7 @@ const beatScene = ({ taps, total }) => {
   const swirl = at(0, -14, `<g transform="scale(1 .34) rotate(${taps * 45})">${stroke('M-100 0A100 100 0 0 1 0-100M100 0A100 100 0 0 1 0 100M-58 0A58 58 0 0 0 0 58', 12, taps < 4 ? '#ffb92e' : '#ffe58a')}</g>`);
   const foam = scattered(taps * 2, 0, -14, 108, 32, 5).map(([x, y]) => oval(x, y, 7, 5, '#fff6cf', line(2.5, '#d99a12'))).join('');
   return prop('uova', -118, -92, 2) + prop('sale', 124, -98, 1.9) + at(0, 14, bowl(ingredient('uova', flat(0, -12, 130, 41, color) + (taps ? swirl : '') + foam + (progress < 0.75 ? yolk(-52, -12) + yolk(50, -20) + yolk(4, 6) : '')), '#ff8fb1', '#ffd0dd', '#d8577f'))
-    + whisk(Math.round(Math.cos(turn) * 58), Math.round(6 + Math.sin(turn) * 18), Math.round(26 + Math.cos(turn) * 14));
+    + whisk(...stirPoint('beat', turn), Math.round(26 + Math.cos(turn) * 14));
 };
 
 const omeletScene = ({ recipe, taps }) => {
@@ -343,9 +352,11 @@ const backdrop = (counterTop) => wide(-900, counterTop + 900, '#a5dfd8')
 const worktop = (counterTop) => wide(counterTop, 900, '#e8a862') + stroke([64, 136, 210, 280].map((drop) => `M-900 ${counterTop + drop}H1500`).join(''), 3, '#d3914b')
   + wide(counterTop, 18, '#ffd9a0') + stroke(`M-900 ${counterTop}H1500M-900 ${counterTop + 18}H1500`, 4.5);
 
+/** Where the cooking happens in the picture of each orientation: x, y and scale. */
+export const STAGES = { portrait: [195, 470, 1.04], landscape: [394, 197, 0.98] };
 const LAYOUTS = {
-  portrait: { counterTop: 288, nonna: [100, 214, 1.3], stage: [195, 470, 1.04], decor: () => cityWindow(222, 140, 142, 92), onCounter: () => '' },
-  landscape: { counterTop: 122, nonna: [166, 66, 0.84], stage: [394, 197, 0.98], decor: () => cityWindow(262, 10, 142, 84), onCounter: () => shadow(60, 230, 32, 7) + herbPot(60, 230, 1.5) + shadow(124, 252, 26, 6) + at(124, 252, jar(0, 0, '#ffc629'), 1.5) },
+  portrait: { counterTop: 288, nonna: [100, 214, 1.3], stage: STAGES.portrait, decor: () => cityWindow(222, 140, 142, 92), onCounter: () => '' },
+  landscape: { counterTop: 122, nonna: [166, 66, 0.84], stage: STAGES.landscape, decor: () => cityWindow(262, 10, 142, 84), onCounter: () => shadow(60, 230, 32, 7) + herbPot(60, 230, 1.5) + shadow(124, 252, 26, 6) + at(124, 252, jar(0, 0, '#ffc629'), 1.5) },
 };
 
 /** A step of a recipe on the kitchen counter, with Nonna Regina behind it. taps goes from 0 to total and every tap changes the drawing. Where one stirs, the tool is inside a data-spoon group whose origin is the point that touches the food; when kneading, the group holds both hands and its origin is the centre of the scene. */

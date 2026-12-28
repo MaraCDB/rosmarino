@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
-import { controlAfterBox, createUi, isTooSoon, perform, renderScreen } from '../site/game.js';
-import { START } from '../site/rules.js';
+import { controlAfterBox, createUi, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
+import { START, currentStep, isStepDone, startCooking } from '../site/rules.js';
 import { createState } from '../site/save.js';
+import { createStir, spoonShift } from '../site/screens/kitchen.js';
 
 const env = { random: () => 0.4, month: () => 5, now: () => 0, start: START };
 const stateWith = (changes) => ({ ...createState(), ...changes });
@@ -264,4 +265,141 @@ test('Nonna Regina tells the level and the dishes to the next one', () => {
   perform(state, ui, env, 'regina', '');
   assert.match(show(state, ui), /Sei [^<]+<\/b>Ancora \d+ piatt[io] per diventare /);
   assert.match(show({ ...state, done: 999 }, ui), /Il menù è tuo!/);
+});
+
+const STIR_BOX = { x: 100, y: 50, width: 200, height: 120 };
+const pointAt = (angle) => [200 + Math.cos(angle) * 60, 110 + Math.sin(angle) * 40, STIR_BOX];
+const cookingWith = (items, recipeId, changes = {}) => {
+  const state = diningWith([orderOf(items)], stockFor(recipeId, items[recipeId]));
+  startCooking(state, 1, recipeId, env);
+  return Object.assign(state, changes);
+};
+const finishStep = (state, ui) => {
+  while (!isStepDone(state)) perform(state, ui, env, 'tap', 'object');
+};
+const countStirring = () => {
+  const counts = { turns: 0, angles: 0 };
+  const stir = createStir({ onTurn: () => counts.turns++, onAngle: () => counts.angles++ });
+  return { counts, stir };
+};
+
+test('two quick next calls advance one step', () => {
+  const state = cookingWith({ spaghetti: 1 }, 'spaghetti');
+  const ui = createUi();
+  finishStep(state, ui);
+  const before = momentOf(state, ui);
+  perform(state, ui, env, 'next', '');
+  assert.notEqual(momentOf(state, ui), before);
+  perform(state, ui, env, 'next', '');
+  assert.deepEqual([state.step, state.n], [1, 0]);
+});
+
+test('a full circle gives four turns', () => {
+  const { counts, stir } = countStirring();
+  stir.down(300, 110, STIR_BOX);
+  for (let angle = 0.02; angle <= 6.281; angle += 0.02) stir.move(200 + Math.cos(angle) * 60, 110 + Math.sin(angle) * 60, STIR_BOX);
+  assert.equal(counts.turns, 4);
+  assert.equal(counts.angles, 314);
+  assert.equal(stir.up(), true);
+});
+
+test('eight turns finish the step and extra turns do nothing', () => {
+  const step = RECIPES.spaghetti.steps.findIndex(({ stir }) => stir);
+  const state = cookingWith({ spaghetti: 1 }, 'spaghetti', { step });
+  const ui = createUi();
+  const stir = createStir({ onTurn: () => perform(state, ui, env, 'tap', 'object'), onAngle: () => {} });
+  stir.down(...pointAt(0));
+  for (let angle = 0; angle < 40; angle += 0.1) stir.move(...pointAt(angle));
+  assert.deepEqual([state.step, state.n], [step, 8]);
+  assert.match(show(state, ui), /class="main" data-action="next"/);
+});
+
+test('every recipe can be cooked from start to finish through the actions', () => {
+  const recipeIds = Object.keys(RECIPES);
+  assert.equal(recipeIds.length, 11);
+  for (const recipeId of recipeIds) {
+    const state = cookingWith({ [recipeId]: 2 }, recipeId);
+    const ui = createUi();
+    RECIPES[recipeId].steps.forEach(({ verb, count }, index) => {
+      assert.equal(state.step, index);
+      for (let taps = 0; taps < count; taps++) {
+        const html = show(state, ui);
+        assert.ok(html.includes(`class="main" data-action="tap" data-value="">${verb}<`));
+        assert.ok(html.includes(`aria-label="Fatto ${taps} di ${count}"`));
+        perform(state, ui, env, 'tap', 'object');
+      }
+      assert.match(show(state, ui), index === RECIPES[recipeId].steps.length - 1 ? />Porta in tavola</ : />Avanti</);
+      perform(state, ui, env, 'next', '');
+    });
+    assert.deepEqual([state.view, state.made[recipeId], state.bill.c], ['servizio', 2, 'ugo']);
+  }
+});
+
+test('a tap on a stirring step is not a drag, short drags add up', () => {
+  const { counts, stir } = countStirring();
+  stir.move(...pointAt(1));
+  assert.equal(stir.up(), false);
+  stir.down(...pointAt(0));
+  stir.move(...pointAt(0.05));
+  assert.equal(stir.up(), false);
+  for (const drag of [1, 2]) {
+    stir.down(...pointAt(0));
+    for (let angle = 0; angle <= 1; angle += 0.1) stir.move(...pointAt(-angle));
+    assert.equal(stir.up(), true, `drag ${drag}`);
+  }
+  assert.equal(counts.turns, 1);
+  stir.move(...pointAt(3));
+  assert.equal(counts.turns, 1);
+});
+
+test('the spoon starts where it is drawn and follows the finger', () => {
+  assert.deepEqual(spoonShift('sauce', 2, Math.PI / 2), [0, 0]);
+  const [x, y] = spoonShift('beat', 0, Math.PI);
+  assert.deepEqual([Math.round(x), Math.round(y)], [-116, 0]);
+});
+
+test('the finished dish says when the table still waits, and goes back to the same customer', () => {
+  const state = cookingWith({ spaghetti: 1, bruschetta: 1 }, 'spaghetti', { step: RECIPES.spaghetti.steps.length - 1 });
+  const ui = { ...createUi(), orderId: 1 };
+  finishStep(state, ui);
+  perform(state, ui, env, 'next', '');
+  const html = show(state, ui);
+  assert.match(html, /Manca ancora qualcosa per questo tavolo/);
+  assert.equal(html.match(/data-close/g).length, 1);
+  assert.equal(currentStep(state), undefined);
+  perform(state, ui, env, 'leave', '');
+  assert.deepEqual([state.view, state.step, ui.panel, ui.orderId], ['trattoria', 0, null, 1]);
+  assert.deepEqual(state.orders.find(({ id }) => id === 1).done, ['spaghetti']);
+});
+
+test('a splash and a new level are told in the bubble', () => {
+  const step = RECIPES.spaghetti.steps.findIndex(({ stir }) => stir);
+  const messy = cookingWith({ spaghetti: 1 }, 'spaghetti', { step, n: 8 });
+  const ui = createUi();
+  perform(messy, ui, { ...env, random: () => 0 }, 'next', '');
+  assert.equal(messy.stains, 1);
+  assert.match(show(messy, ui), /class="speech">.*Ops, uno schizzo sul grembiule!/);
+  const almostCook = cookingWith({ spaghetti: 1 }, 'spaghetti', { done: 2, step: RECIPES.spaghetti.steps.length - 1 });
+  finishStep(almostCook, ui);
+  perform(almostCook, ui, env, 'next', '');
+  assert.match(show(almostCook, ui), /Nuovo livello: Cuoco! Nuove ricette ti aspettano\./);
+});
+
+test('the kitchen moment changes with the step and when it is finished, not at each tap', () => {
+  const step = RECIPES.spaghetti.steps.findIndex(({ stir }) => stir);
+  const state = cookingWith({ spaghetti: 1 }, 'spaghetti', { step });
+  const ui = createUi();
+  const start = momentOf(state, ui);
+  perform(state, ui, env, 'tap', 'object');
+  assert.equal(momentOf(state, ui), start);
+  finishStep(state, ui);
+  assert.notEqual(momentOf(state, ui), start);
+});
+
+test('the big button gets the focus in the kitchen, at every step', () => {
+  const state = cookingWith({ spaghetti: 1 }, 'spaghetti');
+  const ui = createUi();
+  assert.equal(controlAfterBox(controlsIn(show(state, ui))).className, 'main');
+  finishStep(state, ui);
+  assert.equal(controlAfterBox(controlsIn(show(state, ui))).dataset.action, 'next');
 });
