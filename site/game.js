@@ -40,7 +40,7 @@ const sharedActions = {
 
 /** What the screens remember while the page is open; never saved. */
 export const createUi = () => ({
-  landscape: false, short: false, albumDrawing: 'portrait', embedded: false, message: '', speaker: '', panel: null, orderId: null, shop: 'ali', itemId: null, albumTab: null, albumPage: 0, lookPart: 'skin', toolAngle: 0,
+  landscape: false, short: false, albumDrawing: 'portrait', embedded: false, message: '', speaker: '', panel: null, orderId: null, departedCustomer: null, shop: 'ali', itemId: null, albumTab: null, albumPage: 0, lookPart: 'skin', toolAngle: 0,
 });
 
 /** The HTML of the current screen; it changes neither the game nor the interface. */
@@ -50,10 +50,10 @@ export const renderScreen = (state, ui, env) => SCREENS[state.view].render(state
 export function perform(state, ui, env, action, value) {
   const run = SCREENS[state.view].actions[action] ?? sharedActions[action];
   if (!run) return;
-  Object.assign(ui, { message: '', speaker: '' });
+  Object.assign(ui, { message: '', speaker: '', departedCustomer: null });
   run(state, ui, value, env);
   if (!NAMING.includes(state.view)) state.name = state.view === 'title' ? character.cleanName(state.name) : character.playerName(state.name);
-  if (!WITHOUT_NEW_CUSTOMERS.includes(state.view)) fillOrders(state, env);
+  if (!WITHOUT_NEW_CUSTOMERS.includes(state.view)) fillOrders(state, env, ui.departedCustomer);
   const news = [];
   if (!WITHOUT_LOANS.includes(state.view) && lendCoins(state)) news.push('Nonna Regina ti presta qualche monetina.');
   const trophies = awardTrophies(state).map((id) => TROPHIES.find((trophy) => trophy.id === id).name);

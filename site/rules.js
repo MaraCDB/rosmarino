@@ -151,7 +151,14 @@ export function findDishInReach(state, skippedOrderId) {
   return dish && { recipeId: dish.recipeId, customer: dish.customer };
 }
 
-function createOrder(state, env) {
+function pickCustomer(state, env, departedCustomer) {
+  const seated = new Set(state.orders.map((order) => order.c));
+  const available = Object.keys(CUSTOMERS).filter((id) => !seated.has(id));
+  const others = available.filter((id) => id !== departedCustomer);
+  return pickRandom(others.length ? others : available, env);
+}
+
+function createOrder(state, env, departedCustomer) {
   const playerLevel = level(state);
   const items = {};
   if (!state.done && !state.orders.length) {
@@ -165,12 +172,11 @@ function createOrder(state, env) {
     }
   }
   state.seq++;
-  const seated = new Set(state.orders.map((order) => order.c));
   const takenSeats = new Set(state.orders.map((order) => order.seat));
   return {
     id: state.seq,
     t: 1 + ((state.seq - 1) % TABLE_NUMBERS),
-    c: state.seq === 1 ? 'ugo' : pickRandom(Object.keys(CUSTOMERS).filter((id) => !seated.has(id)), env),
+    c: state.seq === 1 ? 'ugo' : pickCustomer(state, env, departedCustomer),
     items,
     done: [],
     tip: 0,
@@ -178,10 +184,10 @@ function createOrder(state, env) {
   };
 }
 
-/** Seats new customers: one table before the first dish, three afterwards. */
-export function fillOrders(state, env) {
+/** Seats new customers: one table before the first dish, three afterwards. Whoever has just left comes back only if nobody else is free. */
+export function fillOrders(state, env, departedCustomer) {
   const tables = state.done ? SEAT_COUNT : 1;
-  while (state.orders.length < tables) state.orders.push(createOrder(state, env));
+  while (state.orders.length < tables) state.orders.push(createOrder(state, env, departedCustomer));
 }
 
 /** Sends an order away. Not allowed before the first dish. */

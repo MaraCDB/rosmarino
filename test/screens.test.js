@@ -327,6 +327,33 @@ test('a new customer waits for the bill to be closed', () => {
   assert.match(ui.message, /^Il Signor Ugo saluta/);
 });
 
+test('whoever has just left is not among the new customers, after the bill and after Passo', () => {
+  let draws = 0;
+  const random = () => (draws++ * 0.618034) % 1;
+  for (let round = 0; round < 300; round++) {
+    const served = diningWith([], { view: 'servizio', done: 1, seq: 1, bill: billOf() });
+    perform(served, createUi(), { ...env, random }, 'closeBill', '');
+    assert.equal(served.orders.length, 3);
+    assert.ok(served.orders.every(({ c }) => c !== 'ugo'));
+
+    const orders = ['ugo', 'marina', 'kiwi'].map((c, seat) => orderOf({ spaghetti: 1 }, { id: seat + 1, c, seat }));
+    const skipped = diningWith(orders, { done: 1, seq: 3 });
+    perform(skipped, createUi(), { ...env, random }, 'skip', '1');
+    assert.equal(skipped.orders.length, 3);
+    assert.ok(skipped.orders.every(({ c }) => c !== 'ugo'));
+  }
+});
+
+test('whoever left earlier can come back at a later round', () => {
+  const state = diningWith([orderOf({ spaghetti: 1 })], { done: 1, seq: 1 });
+  const ui = createUi();
+  perform(state, ui, env, 'skip', '1');
+  assert.equal(ui.departedCustomer, 'ugo');
+  perform(state, ui, env, 'close', '');
+  assert.equal(ui.departedCustomer, null);
+  assert.ok(!('departedCustomer' in state));
+});
+
 test('closing a bill that is not there changes nothing', () => {
   const state = diningWith([orderOf({ spaghetti: 1 })]);
   const before = structuredClone(state);

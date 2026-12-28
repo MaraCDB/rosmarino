@@ -129,7 +129,7 @@ export const actions = {
   skip(state, ui, value) {
     const order = findOrder(state, Number(value));
     if (!skipOrder(state, Number(value))) return;
-    Object.assign(ui, { orderId: null, panel: null, speaker: 'Nonna Regina', message: `${capitalize(withArticle(order.c))} torna un’altra volta.` });
+    Object.assign(ui, { departedCustomer: order.c, orderId: null, panel: null, speaker: 'Nonna Regina', message: `${capitalize(withArticle(order.c))} torna un’altra volta.` });
   },
   goTo(state, ui, value) {
     const [place, itemId] = value.split(':');
@@ -147,7 +147,7 @@ export const actions = {
     if (!state.bill) return;
     const { c } = state.bill;
     Object.assign(state, { view: 'trattoria', bill: null });
-    Object.assign(ui, { orderId: null, panel: null, speaker: 'Nonna Regina', message: `${capitalize(withArticle(c))} saluta: arrivederci!` });
+    Object.assign(ui, { departedCustomer: c, orderId: null, panel: null, speaker: 'Nonna Regina', message: `${capitalize(withArticle(c))} saluta: arrivederci!` });
   },
 };
 

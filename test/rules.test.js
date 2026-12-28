@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLANTS, RECIPES, TROPHIES } from '../site/data.js';
+import { CUSTOMERS, PLANTS, RECIPES, TROPHIES } from '../site/data.js';
 import {
   START, awardTrophies, buy, canFinishOrder, canPayOrder, fillOrders, findDishInReach, isMissing, isPlantOpen, isRecipeOpen, leaveKitchen, lendCoins, level,
   missingFor, nextStep, priceOf, shopStock, skipOrder, startCooking, starsFor, tapStep, tendPlant,
@@ -95,6 +95,17 @@ test('a new customer takes the free seat and is nobody already in the room', () 
     assert.equal(new Set(state.orders.map((entry) => entry.c)).size, 3);
     assert.equal(state.orders.at(-1).t, 1 + ((state.seq - 1) % 6));
   }
+});
+
+test('whoever has just left is seated again when nobody else is free', (context) => {
+  const { bruna, polpetta } = CUSTOMERS;
+  context.after(() => Object.assign(CUSTOMERS, { bruna, polpetta }));
+  delete CUSTOMERS.bruna;
+  delete CUSTOMERS.polpetta;
+  const state = freshState({ done: 1, seq: 1 });
+  fillOrders(state, createEnv(), 'ugo');
+  assert.deepEqual(state.orders.map(({ c }) => c).toSorted(), ['kiwi', 'marina', 'ugo']);
+  assert.equal(state.orders[2].c, 'ugo');
 });
 
 test('env.start decides the first recipe', () => {
