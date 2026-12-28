@@ -32,11 +32,11 @@ const CARDS = {
   chapter: { text: LONG_TEXT }, trophy: { detail: 'Prenditi più di 2 minuti per una ricetta' },
 };
 const TABS = ['piatti', 'clienti', 'ricordi', 'ricettario'].map((id, index) => ({ id, name: id, label: id, selected: index === 0 }));
-const albumOf = (landscape, kind) => albumPlace({
-  landscape, tabs: TABS, page: 1, pages: 3,
-  entries: Array.from({ length: cardsPerPage(kind, landscape) }, (_, index) => ({ kind, label: kind, title: 'Spaghetti al pomodoro', open: index > 0, ...CARDS[kind] })),
+const albumOf = (landscape, kind, short) => albumPlace({
+  landscape, short, tabs: TABS, page: 1, pages: 3,
+  entries: Array.from({ length: cardsPerPage(kind, landscape || short) }, (_, index) => ({ kind, label: kind, title: 'Spaghetti al pomodoro', open: index > 0, ...CARDS[kind] })),
 });
-const albumsOf = (landscape) => [...Object.keys(CARDS).map((kind) => albumOf(landscape, kind)), albumPlace({ landscape, tabs: TABS, page: 0, pages: 1, entries: [], empty: LONG_TEXT })];
+const albumsOf = (landscape, short = false) => [...Object.keys(CARDS).map((kind) => albumOf(landscape, kind, short)), albumPlace({ landscape, short, tabs: TABS, page: 0, pages: 1, entries: [], empty: LONG_TEXT })];
 const places = [false, true].flatMap((landscape) => [
   diningRoom({ landscape, seats: SEATS, playerLook: LOOK, stains: 2 }),
   gardenPlace({ landscape, plots: PLOTS }),
@@ -44,11 +44,13 @@ const places = [false, true].flatMap((landscape) => [
   pantryPlace({ landscape, shelves: IDS.map((id, count) => ({ id, count })) }),
   ...albumsOf(landscape),
 ]);
+const shortAlbums = albumsOf(false, true);
 const kitchenSteps = [false, true].flatMap((landscape) => Object.entries(RECIPES).flatMap(([recipe, { steps }]) => steps.map((step) => ({
   recipe, step, drawings: Array.from({ length: step.count + 1 }, (_, taps) => kitchenScene(step.scene, { recipe, taps, total: step.count, landscape })),
 }))));
 const everyDrawing = [
   ...places,
+  ...shortAlbums,
   ...kitchenSteps.flatMap(({ drawings }) => drawings),
   ...Object.keys(RECIPES).map(dishIcon),
   ...MOODS.flatMap((mood) => [regina({ mood }), ...Object.keys(CUSTOMERS).map((id) => customer(id, { mood }))]),
@@ -167,10 +169,11 @@ test('the corner tags of a wide phone leave the sun and the windows free', () =>
 
 const PORTRAIT_PHONE = 351 / 390;
 const SMALLEST_CONSOLE = 374 / 600;
-const shapes = [[places.slice(0, places.length / 2), PORTRAIT_PHONE], [places.slice(places.length / 2), SMALLEST_CONSOLE]];
+const SHORT_PHONE = 336 / 600;
+const shapes = [[places.slice(0, places.length / 2), PORTRAIT_PHONE, 1], [places.slice(places.length / 2), SMALLEST_CONSOLE, 1], [shortAlbums, SHORT_PHONE, 0]];
 
 test('garden, shop, pantry and album texts stay readable on the smallest screens', () => {
-  shapes.forEach(([[, ...drawings], scale]) => drawings.forEach((drawing) => {
+  shapes.forEach(([drawings, scale, dining]) => drawings.slice(dining).forEach((drawing) => {
     const sizes = [...drawing.matchAll(/font-size="([\d.]+)"/g)].flatMap(numbers);
     assert.ok(sizes.length > 0);
     sizes.forEach((size) => assert.ok(size * scale >= 11, `${size} units`));
@@ -199,7 +202,7 @@ const touchAreas = (drawing) => {
 test('touch areas are at least 44 pixels and never overlap', () => {
   const fullSeats = SEATS.map((order) => order ?? { ...SEATS[0], customer: 'marina', orderId: 'two' });
   const fullRooms = [false, true].map((landscape) => diningRoom({ landscape, seats: fullSeats, playerLook: LOOK }));
-  shapes.forEach(([drawings, scale], shape) => [fullRooms[shape], ...drawings].forEach((drawing) => {
+  shapes.forEach(([drawings, scale], shape) => [...fullRooms.slice(shape, shape + 1), ...drawings].forEach((drawing) => {
     const areas = touchAreas(drawing);
     assert.equal(areas.length, buttonsOf(drawing).length);
     areas.forEach((area, index) => {

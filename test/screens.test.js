@@ -956,7 +956,14 @@ test('pizza is secret until owned', () => {
     assert.match(allCards({ got: { pizza: 1 } }, tab).join(), /Pizza di Rocco/);
   }
   assert.match(allCards({}, 'ricettario').join(), /Ricetta segreta\. La racconta un libro/);
+  assert.match(allCards({ done: 99 }, 'piatti').join(), /Ricetta segreta/);
   assert.match(allCards({ got: { pizza: 1 } }, 'ricettario').join(), /La ricetta di Rocco/);
+});
+
+test('a closed dish of another season says when it comes', () => {
+  const labels = allCards({ done: 99 }, 'piatti').join();
+  assert.match(labels, /Ricetta d’inverno/);
+  assert.match(labels, /Ricetta di primavera/);
 });
 
 test('Ugo tells his story at the third visit, not the second', () => {
@@ -1010,9 +1017,12 @@ test('the pages of a tab show every card once, in both shapes', () => {
   assert.ok(albumPages(state, 'piatti', env, true).length > albumPages(state, 'piatti', env).length);
 });
 
-test('a short portrait screen has the pages of the wide one', () => {
+test('a short portrait screen has the pages of the wide one, with bigger letters', () => {
   const state = placeWith('collezione');
-  assert.deepEqual(cardsOf(show(state, { short: true })), cardsOf(show(state, { landscape: true })));
+  const [short, wide] = [{ short: true }, { landscape: true }].map((ui) => show(state, ui));
+  assert.deepEqual(cardsOf(short), cardsOf(wide));
+  assert.match(short, /font-size="22\.4"/);
+  assert.doesNotMatch(wide, /font-size="22\.4"/);
 });
 
 test('turning the phone on the last wide page shows the last tall page, and going back works from there', () => {

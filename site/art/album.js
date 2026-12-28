@@ -19,14 +19,24 @@ const SHAPES = {
     tabs: { x: 5, y: 112, height: 60, widths: [88, 90, 92, 110] },
     book: { x: 5, y: 176, width: 380, height: 450 },
     content: { y: 186, height: 372, width: 172 },
-    button: { y: 562, width: 124, height: 58, margin: 12 },
+    button: { y: 562, width: 124, height: 58, margin: 12, pill: 42 },
+    garlandTop: 0,
   },
   landscape: {
     size: 17.8, titleSize: 17.8, tabSize: 17.8, buttonSize: 19,
     tabs: { x: 73, y: 0, height: 76, widths: [72, 78, 82, 106] },
     book: { x: 6, y: 80, width: 588, height: 268 },
     content: { y: 94, height: 188, width: 268 },
-    button: { y: 278, width: 134, height: 76, margin: 12 },
+    button: { y: 278, width: 134, height: 76, margin: 12, pill: 42 },
+    garlandTop: -84,
+  },
+  short: {
+    size: 22.4, titleSize: 22.4, tabSize: 22.4, buttonSize: 23,
+    tabs: { x: 10, y: -176, height: 90, widths: [130, 138, 142, 170] },
+    book: { x: 6, y: -82, width: 588, height: 430 },
+    content: { y: -66, height: 324, width: 268 },
+    button: { y: 258, width: 168, height: 90, margin: 12, pill: 60 },
+    garlandTop: -300,
   },
 };
 const shapeName = (landscape) => (landscape ? 'landscape' : 'portrait');
@@ -51,7 +61,6 @@ const TAB_ICONS = {
   ricettario: () => at(0, 0, openBook, 0.68),
 };
 
-/** The picture of a card around the origin, about `height` tall. */
 const PICTURES = {
   dish: ({ recipe, open }, height) => at(0, height * 0.06, open ? dish(recipe) : cloche, height / 62),
   customer: ({ customer, open }, height) => `<g${open ? '' : ' opacity="0.4"'}>${at(0, 0, customerFigure(customer, open ? 'happy' : 'calm'), height / 187)}</g>`,
@@ -121,14 +130,14 @@ const bookOf = ({ x, y, width, height }) => {
     + [-1, 1].map((side) => at(0, 4, path(leaf(side, 6), '#e9dcc0', line(3))) + path(leaf(side, 9), PAPER, line(3.5)) + shade(side)).join('') + stroke(`M${middle} ${y + 14}V${bottom - 8}`, 3);
 };
 
-const pageButton = (value, { button: { y, width, height, margin }, book, buttonSize }) => {
+const pageButton = (value, { button: { y, width, height, margin, pill }, book, buttonSize }) => {
   const isNext = value === 'next';
   const left = isNext ? book.x + book.width - margin - width : book.x + margin;
   const middle = left + width / 2;
   const center = y + height / 2 - 2;
   const side = isNext ? 1 : -1;
   return touchable({ action: 'page', value, label: isNext ? 'Avanti, gira pagina' : 'Indietro, pagina di prima', hit: [left, y, width, height] },
-    box(left + 4, center - 20, width - 8, 44, 21, '#8f1f12', '') + box(left + 4, center - 23, width - 8, 42, 21, '#d0341f', line(4))
+    box(left + 4, center + 1 - pill / 2, width - 8, pill + 2, pill / 2, '#8f1f12', '') + box(left + 4, center - 2 - pill / 2, width - 8, pill, pill / 2, '#d0341f', line(4))
     + text(middle - side * 9, center - 2 + buttonSize * 0.36, isNext ? 'Avanti' : 'Indietro', buttonSize, '#fff')
     + stroke(`M${middle + side * (width / 2 - 22)} ${center - 10}l${side * 8} 8l${side * -8} 8`, 4.5, '#fff'));
 };
@@ -151,20 +160,22 @@ const emptyLeaves = (sentence, { content: { y, height, width }, book, size }, la
 /**
  * The collection: a book open on a table. tabs: [{ id, name, label, selected }], four of them.
  * entries: [{ kind, label, title, note, detail, text, stars, open, recipe, customer }], one kind at a time and at most `cardsPerPage`.
+ * `short` is for an upright but low screen: the pages of the wide drawing in a taller book with bigger letters.
  * `page` counts from 0; `empty` is the sentence of a page without entries.
  */
-export const albumPlace = ({ landscape = false, tabs, entries, page, pages, empty }) => {
-  const shape = SHAPES[shapeName(landscape)];
+export const albumPlace = ({ landscape = false, short = false, tabs, entries, page, pages, empty }) => {
+  const isWide = landscape || short;
+  const shape = SHAPES[short && !landscape ? 'short' : shapeName(landscape)];
   const { book, content } = shape;
-  const rows = entries.length ? ROWS[shapeName(landscape)][entries[0].kind] : 1;
+  const rows = entries.length ? ROWS[shapeName(isWide)][entries[0].kind] : 1;
   const middle = book.x + book.width / 2;
   const leafLeft = (leaf) => middle + (leaf ? 1 : -1) * (book.width / 4 - 2) - content.width / 2;
   const height = content.height / rows;
-  const cards = entries.map((entry, index) => card(entry, { x: leafLeft(Math.floor(index / rows)), y: content.y + (index % rows) * height, width: content.width, height }, shape, landscape)).join('');
-  const spare = entries.length && entries.length <= rows ? at(leafLeft(1) + content.width / 2, content.y + height * rows * 0.72, `<g opacity="0.45">${plantFigure('basilico', 2)}</g>`, landscape ? 1.5 : 1.7) : '';
-  return scene(landscape, room({ center: 300, floor: landscape ? 300 : 560, bottom: landscape ? 400 : 700, wall: '#dccdf7', panel: '#a98ae0', tiles: ['#fff1d8', '#e9b78d'], panelHeight: landscape ? 110 : 120 })
-    + garland(landscape ? -84 : 0) + (landscape ? lamp(-70, 60, '#ef4f3c') + lamp(670, 60, '#ffc629') : '')
-    + tableTop(landscape) + tabsOf(tabs, shape) + bookOf(book) + (empty ? emptyLeaves(empty, shape, landscape) : cards + spare)
+  const cards = entries.map((entry, index) => card(entry, { x: leafLeft(Math.floor(index / rows)), y: content.y + (index % rows) * height, width: content.width, height }, shape, isWide)).join('');
+  const spare = entries.length && entries.length <= rows ? at(leafLeft(1) + content.width / 2, content.y + height * rows * 0.72, `<g opacity="0.45">${plantFigure('basilico', 2)}</g>`, isWide ? 1.5 : 1.7) : '';
+  return scene(isWide, room({ center: 300, floor: isWide ? 300 : 560, bottom: isWide ? 400 : 700, wall: '#dccdf7', panel: '#a98ae0', tiles: ['#fff1d8', '#e9b78d'], panelHeight: isWide ? 110 : 120 })
+    + garland(shape.garlandTop) + (isWide ? lamp(-70, 60, '#ef4f3c') + lamp(670, 60, '#ffc629') : '')
+    + tableTop(isWide) + tabsOf(tabs, shape) + bookOf(book) + (empty ? emptyLeaves(empty, shape, isWide) : cards + spare)
     + (pages > 1 ? pageTag(middle, shape, `${page + 1} di ${pages}`) : '')
     + (page > 0 ? pageButton('previous', shape) : '') + (page < pages - 1 ? pageButton('next', shape) : ''));
 };

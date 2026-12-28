@@ -1,12 +1,12 @@
 import { albumPlace, cardsPerPage } from '../art/album.js';
-import { CUSTOMERS, PAGES, RECIPES, TROPHIES } from '../data.js';
+import { CUSTOMERS, PAGES, RECIPES, STARS, TROPHIES } from '../data.js';
 import { frame } from '../frame.js';
-import { dishesToPage, isRecipeKnown, isRecipeOpen, keepsakesOf, nextStarAt, starsFor, visitsToStory } from '../rules.js';
+import { COINS_PER_STAR, dishesToPage, isRecipeKnown, isRecipeOpen, keepsakesOf, nextStarAt, starsFor, visitsToStory } from '../rules.js';
 
 const SECRET = 'Ricetta segreta';
 const PIZZA = 'pizza';
 const PIZZA_NOTE = 'La ricetta di Rocco';
-const EMPTY_KEEPSAKES = 'Ancora nessun ricordo. Quando un piatto arriva a 5, 15 o 50 porzioni, un cliente ti lascia un dono.';
+const EMPTY_KEEPSAKES = `Ancora nessun ricordo. Quando un piatto arriva a ${STARS.slice(0, -1).join(', ')} o ${STARS.at(-1)} porzioni, un cliente ti lascia un dono.`;
 
 const countOf = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const labelled = (card, ...sentences) => ({ ...card, label: [card.title, ...sentences].filter(Boolean).join('. ') });
@@ -15,11 +15,11 @@ const closedName = ({ season }) => (season ? `Ricetta ${/^[aeiou]/.test(season) 
 const dishCard = (state, recipe, env) => {
   const { name } = RECIPES[recipe];
   if (!isRecipeKnown(state, recipe, env)) return labelled({ kind: 'dish', recipe, open: false, title: closedName(RECIPES[recipe]), note: 'Ancora da scoprire' }, 'Ancora da scoprire');
-  const made = state.made[recipe] ?? 0;
+  const portions = countOf(state.made[recipe] ?? 0, 'porzione', 'porzioni');
   const next = nextStarAt(state, recipe);
   const stars = starsFor(state, recipe);
-  return labelled({ kind: 'dish', recipe, open: true, title: name, stars, note: next ? `${countOf(made, 'porzione', 'porzioni')} su ${next}` : countOf(made, 'porzione', 'porzioni') },
-    countOf(stars, 'stella', 'stelle'), next ? `${countOf(made, 'porzione', 'porzioni')} su ${next} per la prossima` : countOf(made, 'porzione', 'porzioni'));
+  return labelled({ kind: 'dish', recipe, open: true, title: name, stars, note: next ? `${portions} su ${next}` : portions },
+    countOf(stars, 'stella', 'stelle'), next ? `${portions} su ${next} per la prossima` : portions);
 };
 
 const customerCard = (state, customer) => {
@@ -58,7 +58,7 @@ const trophyCard = (state, { id, name, goal }) => {
 const TABS = {
   piatti: {
     name: 'Piatti',
-    message: () => 'Ogni stella vale 3 monete in più a porzione.',
+    message: () => `Ogni stella vale ${COINS_PER_STAR} monete in più a porzione.`,
     groups: (state, env) => [Object.keys(RECIPES).map((recipe) => dishCard(state, recipe, env))],
   },
   clienti: {
@@ -111,7 +111,8 @@ export function render(state, ui, env) {
     message: [message(state), pages.length > 1 && `Pagina ${page + 1} di ${pages.length}.`.replaceAll(' ', '\u00a0'), ui.message].filter(Boolean).join(' '),
     landscape: ui.landscape,
     scene: albumPlace({
-      landscape: isWide(ui),
+      landscape: ui.landscape,
+      short: ui.short,
       tabs: Object.entries(TABS).map(([id, { name: tabName, label: tabLabel = tabName }]) => ({ id, name: tabName, label: tabLabel, selected: id === tab })),
       entries: pages[page],
       page,
