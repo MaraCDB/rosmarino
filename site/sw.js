@@ -24,12 +24,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
   event.respondWith(caches.open(CACHE).then(async (cache) => {
     const saved = await cache.match(request, { ignoreSearch: true });
-    const fresh = fetch(request, { cache: 'no-cache' }).then(async (response) => {
-      if (response.ok) await cache.put(request, response.clone());
-      return response;
-    });
-    if (!saved) return fresh;
-    event.waitUntil(fresh.catch(() => {}));
-    return saved;
+    return saved ?? fetch(request);
   }));
 });

@@ -51,7 +51,7 @@ npm start
 
 Il gioco si apre su http://localhost:5180. Servono i file da un server: aprendo `index.html` con un doppio clic i moduli non si caricano.
 
-Il browser tiene la copia per l'uso senza rete anche in locale: dopo una modifica la pagina nuova si vede dalla seconda apertura. Per vederla subito, negli strumenti del browser attivare "Bypass for network" (Application, Service workers).
+Il browser tiene la copia per l'uso senza rete anche in locale: dopo una modifica continua a mostrare la versione vecchia, finché non cambia `CACHE` in `site/sw.js`. Per vedere subito le modifiche, negli strumenti del browser attivare "Bypass for network" (Application, Service workers).
 
 Prove e controllo del codice:
 
@@ -73,10 +73,10 @@ Le partite già salvate devono aprirsi sempre, quindi:
 
 Ogni push su `main` va online da solo in circa 2 minuti. A ogni pubblicazione che cambia qualcosa in `site/`:
 
-1. aumentare il numero in `CACHE` in `site/sw.js` (`rosmarino-1`, poi `rosmarino-2`, e così via), lasciando il prefisso `rosmarino-`;
+1. **obbligatorio:** aumentare il numero in `CACHE` in `site/sw.js` (`rosmarino-1`, poi `rosmarino-2`, e così via), lasciando il prefisso `rosmarino-`. Senza questo passo chi ha già giocato resta alla versione vecchia;
 2. se si aggiunge, si toglie o si rinomina un file, aggiornare anche l'elenco `FILES` nello stesso file (`npm test` avvisa se manca qualcosa).
 
-Chi ha già giocato riceve la versione nuova da solo: la prima apertura con la rete la scarica, quella dopo la mostra. Non serve cancellare niente e le partite restano.
+Con il numero nuovo, chi ha già giocato riceve la versione nuova da solo: la prima apertura con la rete la scarica tutta intera, quella dopo la mostra. Se lo scaricamento si interrompe, il gioco continua con la versione vecchia e riprova a un'altra apertura. Non serve cancellare niente e le partite restano.
 
 Per togliere l'etichetta "in sviluppo" dallo scaffale: `"inDevelopment": false` in `publish.json`.
 

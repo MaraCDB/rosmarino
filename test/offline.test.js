@@ -12,8 +12,17 @@ const currentCache = source.match(/const CACHE = '([^']+)'/)[1];
 const siteFiles = (folder = '') => readdirSync(new URL(folder, SITE), { withFileTypes: true })
   .flatMap((entry) => (entry.isDirectory() ? siteFiles(`${folder}${entry.name}/`) : [`${folder}${entry.name}`]));
 
-const startWorker = ({ cacheNames = [], fetch = async () => { throw new TypeError('offline'); } } = {}) => {
-  const stores = new Map(cacheNames.map((name) => [name, new Map()]));
+const offline = async () => { throw new TypeError('offline'); };
+
+const serverWith = (version, filesBeforeFailure = Infinity) => {
+  let served = 0;
+  return async (request) => {
+    served += 1;
+    return served > filesBeforeFailure ? offline() : { ok: true, text: `${version} ${request.url}` };
+  };
+};
+
+const startWorker = ({ cacheNames = [], cacheName = currentCache, fetch = offline, stores = new Map(cacheNames.map((name) => [name, new Map()])) } = {}) => {
   const listeners = {};
   const added = [];
   const urlOf = (request) => new URL(request.url ?? request, SCOPE).href.split('?')[0];
@@ -21,7 +30,12 @@ const startWorker = ({ cacheNames = [], fetch = async () => { throw new TypeErro
     if (!stores.has(name)) stores.set(name, new Map());
     const entries = stores.get(name);
     return {
-      addAll: async (requests) => requests.forEach((request) => { added.push(request); entries.set(urlOf(request), `saved ${request.url}`); }),
+      addAll: async (requests) => {
+        for (const request of requests) {
+          added.push(request);
+          entries.set(urlOf(request), (await fetch(request)).text);
+        }
+      },
       match: async (request) => entries.get(urlOf(request)),
       put: async (request, response) => { entries.set(urlOf(request), response); },
     };
@@ -31,7 +45,7 @@ const startWorker = ({ cacheNames = [], fetch = async () => { throw new TypeErro
     registration: { scope: SCOPE }, clients: { claim: async () => {} }, skipWaiting: async () => {},
   };
   const caches = { open, keys: async () => [...stores.keys()], delete: async (name) => stores.delete(name) };
-  runInNewContext(source, { self, caches, fetch, Request: class { constructor(url, options) { Object.assign(this, { url, ...options }); } } });
+  runInNewContext(source.replace(`'${currentCache}'`, `'${cacheName}'`), { self, caches, fetch, Request: class { constructor(url, options) { Object.assign(this, { url, ...options }); } } });
   const send = async (type, request) => {
     const waits = [];
     let answer;
@@ -43,8 +57,14 @@ const startWorker = ({ cacheNames = [], fetch = async () => { throw new TypeErro
   return { send, added, stores };
 };
 
+const answersOf = async (worker) => {
+  const answers = [];
+  for (const { url } of worker.added) answers.push(await worker.send('fetch', { method: 'GET', url: new URL(url, SCOPE).href }));
+  return answers;
+};
+
 test('every file of site is in the offline list', async () => {
-  const worker = startWorker();
+  const worker = startWorker({ fetch: serverWith('saved') });
   await worker.send('install');
   const listed = worker.added.map(({ url }) => url);
   assert.deepEqual(listed.toSorted(), ['./', ...siteFiles().filter((file) => file !== 'sw.js')].toSorted());
@@ -60,7 +80,7 @@ test('other games\' caches are never deleted', async () => {
 });
 
 test('without network the saved copy answers, and only inside this game', async () => {
-  const worker = startWorker();
+  const worker = startWorker({ fetch: serverWith('saved', siteFiles().length) });
   await worker.send('install');
   assert.equal(await worker.send('fetch', { method: 'GET', url: `${SCOPE}game.js?again` }), 'saved game.js');
   assert.equal(await worker.send('fetch', { method: 'GET', url: SCOPE }), 'saved ./');
@@ -68,13 +88,43 @@ test('without network the saved copy answers, and only inside this game', async 
   assert.equal(await worker.send('fetch', { method: 'POST', url: SCOPE }), undefined);
 });
 
-test('with the network a changed file is shown from the next opening', async () => {
-  const fresh = { ok: true, clone: () => 'fresh' };
-  const worker = startWorker({ fetch: async () => fresh });
+test('with the network a changed file never enters the copy in use', async () => {
+  let version = 'old';
+  const requested = [];
+  const worker = startWorker({ fetch: async ({ url }) => { requested.push(url); return { ok: true, text: `${version} ${url}` }; } });
   await worker.send('install');
-  const request = { method: 'GET', url: `${SCOPE}game.js` };
-  assert.equal(await worker.send('fetch', request), 'saved game.js');
-  assert.equal(await worker.send('fetch', request), 'fresh');
+  version = 'new';
+  requested.length = 0;
+  const expected = worker.added.map(({ url }) => `old ${url}`);
+  assert.deepEqual(await answersOf(worker), expected);
+  assert.deepEqual(await answersOf(worker), expected);
+  assert.deepEqual(requested, []);
+});
+
+test('a file outside the copy comes from the network and is not saved', async () => {
+  const worker = startWorker({ fetch: serverWith('online') });
+  await worker.send('install');
+  const saved = worker.stores.get(currentCache).size;
+  const url = `${SCOPE}unlisted.js`;
+  assert.equal((await worker.send('fetch', { method: 'GET', url })).text, `online ${url}`);
+  assert.equal(worker.stores.get(currentCache).size, saved);
+});
+
+test('an installation interrupted after a few files leaves the previous version whole, and a later one replaces it', async () => {
+  const stores = new Map();
+  const previous = startWorker({ stores, fetch: serverWith('old', siteFiles().length) });
+  await previous.send('install');
+  const oldAnswers = previous.added.map(({ url }) => `old ${url}`);
+  const interrupted = startWorker({ stores, cacheName: 'rosmarino-next', fetch: serverWith('new', 5) });
+  await assert.rejects(interrupted.send('install'), /offline/);
+  assert.equal(stores.get('rosmarino-next').size, 5);
+  assert.deepEqual(await answersOf(previous), oldAnswers);
+  const next = startWorker({ stores, cacheName: 'rosmarino-next', fetch: serverWith('new', siteFiles().length) });
+  await next.send('install');
+  assert.deepEqual(await answersOf(previous), oldAnswers);
+  await next.send('activate');
+  assert.deepEqual([...stores.keys()], ['rosmarino-next']);
+  assert.deepEqual(await answersOf(next), next.added.map(({ url }) => `new ${url}`));
 });
 
 test('the offline copy is not registered inside another page or from a local file', () => {
