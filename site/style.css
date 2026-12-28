@@ -33,9 +33,10 @@ button:disabled { cursor: default; }
 .coins { margin-left: auto; }
 .speech { overflow-wrap: anywhere; background: #fff; padding: 9px 16px; border-radius: 22px 22px 22px 6px; box-shadow: 0 4px 0 #23264d40; font-size: 16px; font-weight: 600; }
 .stage > .speech { position: absolute; z-index: 2; top: 66px; left: 12px; right: 12px; width: fit-content; margin: 0 auto; }
-.portrait:is([data-place="trattoria"], [data-place="servizio"], [data-place="cucina"]) .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.portrait:is([data-place="trattoria"], [data-place="servizio"], [data-place="cucina"]) .speech { position: relative; top: 0; left: 0; margin: 66px 12px 0; justify-self: center; }
+.portrait:is([data-place="trattoria"], [data-place="servizio"], [data-place="cucina"], [data-place="orto"], [data-place="spesa"], [data-place="dispensa"]) .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.portrait:is([data-place="trattoria"], [data-place="servizio"], [data-place="cucina"], [data-place="orto"], [data-place="spesa"], [data-place="dispensa"]) .speech { position: relative; top: 0; left: 0; margin: 66px 12px 0; justify-self: center; }
 .portrait:is([data-place="trattoria"], [data-place="servizio"]) .scene { position: relative; margin-top: calc(78px - 26cqh); }
+.portrait:is([data-place="orto"], [data-place="spesa"], [data-place="dispensa"]) .scene { position: relative; margin-top: calc(62px - 20cqh); }
 
 .band { display: grid; gap: 12px; padding: 12px; min-height: 0; }
 .portrait .band { width: 100%; max-width: 464px; margin: 0 auto; padding-bottom: 18px; }
@@ -155,6 +156,7 @@ div.need { background: #eeeaf6; }
 .shut { flex: none; width: 44px; height: 44px; border-radius: 14px; background: #fff; }
 .shut svg { display: block; width: 30px; margin: auto; }
 
+[aria-current="true"] [data-hit] { fill: #ffc62999; stroke: var(--ink); stroke-width: 3; vector-effect: non-scaling-stroke; }
 [role="button"] { cursor: pointer; outline: none; }
 .sheet { outline: none; }
 .frame :focus-visible, .sheet :focus-visible, #versions :focus-visible, [data-choosing] #app .frame :focus, [data-choosing] #app .sheet :focus { outline: 4px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 10px var(--ink); }

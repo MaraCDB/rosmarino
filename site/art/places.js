@@ -150,7 +150,7 @@ const tuft = (x, y, color = '#3aa655') => stroke(`M${x - 6} ${y}q0-6-4-9M${x} ${
 const flower = (x, y, color) => stroke(`M${x} ${y}v-9`, 2.6, '#2f9a45') + blob([[x - 4, y - 12, 3.4], [x + 4, y - 12, 3.4], [x, y - 16, 3.4], [x, y - 8.5, 3.4]], color, 2) + flat(x, y - 12, 2.2, 2.2, '#fff3b8');
 
 const cropCount = (id, amount, y, size) => icon(id, -15, y, 0.62) + text(14, y + size * 0.36, `×${amount}`, size);
-const plot = ({ id, stage, open, label: caption, count }, { x, y, width, scale, size, depth, reach = 100 * scale, short = false }) => {
+const plot = ({ id, stage, open, label: caption, count, selected }, { x, y, width, scale, size, depth, reach = 100 * scale, short = false }) => {
   const half = width / 2;
   const counted = count !== undefined;
   const inPantry = `${count} in dispensa`;
@@ -163,10 +163,10 @@ const plot = ({ id, stage, open, label: caption, count }, { x, y, width, scale, 
     + (short && counted ? label(0, 26, [caption], size) + cropCount(id, count, 46, size) : label(0, depth / 2 + 7, rows, rows.length > 1 ? size * 0.92 : size * 1.1));
   const sign = rope('M0 6V-38', 7, '#a55f30', 3) + at(0, short ? -52 : -46, box(-half + (short ? 4 : 11), -23, width - (short ? 8 : 22), depth - 1, 7, '#f0ad68', line(4.5)) + stroke(`M${-half + 20}-14H${half - 32}`, 3, '#ffd9a0') + label(0, depth / 2 - 23.5, wrap(caption, 11).slice(0, 2), short ? size : size * 1.12), 1, -3)
     + icon(id, 0, depth / 2 + 6.5, 0.62);
-  return at(x, y, touchable({ action: 'plant', value: id, label: `${PLANTS[id].name}: ${caption}${counted ? ` · ${inPantry}` : ''}`, hit: [-half, -reach, width, reach + depth + 5] }, flat(0, depth + 6, half, 7, INK, 0.18) + planter + (open ? tag : sign)));
+  return at(x, y, touchable({ action: 'plant', value: id, label: `${PLANTS[id].name}: ${caption}${counted ? ` · ${inPantry}` : ''}`, hit: [-half, -reach, width, reach + depth + 5], selected }, flat(0, depth + 6, half, 7, INK, 0.18) + planter + (open ? tag : sign)));
 };
 
-/** The vegetable garden. plots: [{ id, stage, open, label, count }], five of them. label is the action, or why the plot is closed; count is how many are in the pantry, left out when closed. */
+/** The vegetable garden. plots: [{ id, stage, open, label, count, selected }], five of them. label is the action, or why the plot is closed; count is how many are in the pantry, left out when closed. */
 export const gardenPlace = ({ landscape = false, plots }) => {
   const hills = landscape ? 196 : 186;
   const ground = landscape ? 216 : 206;
@@ -203,7 +203,7 @@ const priceTag = (x, y, { price, taken }) => at(x, y, taken
   ? box(-32, -12, 64, 24, 8, '#2fa04b', line(3)) + stroke('M-24 0l4 4 7-8', 3.6, '#fff') + text(8, 4.6, 'Preso', 13, '#fff')
   : box(-24, -12, 48, 24, 8, '#fff', line(3)) + oval(-10, 0, 7, 7, '#ffc629', line(2.4)) + flat(-10, 0, 3, 3, '#e29b12') + text(10, 5.4, price, 15));
 
-const product = (entry, { x, y, width, height, scale, tag }) => touchable({ action: 'pick', value: entry.id, label: `${nameOf(entry.id)}, ${entry.taken ? 'preso' : `${entry.price} ${entry.price === 1 ? 'moneta' : 'monete'}`}`, hit: [x - width / 2, y - height + 2, width, height] },
+const product = (entry, { x, y, width, height, scale, tag }) => touchable({ action: 'pick', value: entry.id, label: `${nameOf(entry.id)}, ${entry.taken ? 'preso' : `${entry.price} ${entry.price === 1 ? 'moneta' : 'monete'}`}`, hit: [x - width / 2, y - height + 2, width, height], selected: entry.selected },
   flat(x, y - SHELF - 1, 20 * scale, 4, INK, 0.2) + `<g${entry.taken ? ' opacity="0.45"' : ''}>${icon(entry.id, x, y - SHELF - 19 * scale, scale)}</g>` + tag(x, y - 2, entry));
 
 export const jar = (x, y, color, tall = 34) => box(x - 13, y - tall, 26, tall, 6, '#eef6fb', line(3)) + box(x - 10, y - tall * 0.66, 20, tall * 0.66 - 3, 3, color, '') + box(x - 14, y - tall - 6, 28, 9, 3, '#e2a06a', line(3));
@@ -223,10 +223,11 @@ const SHOP_LOOKS = {
   lib: { wall: '#dccdf7', wood: '#9a78d6', awning: '#6a48b8', icon: 'pizza', fillers: [(x, y) => spines(x, y, ['#ef4f3c', '#ffc629', '#16a39e', '#3f8ae8', '#ff8fb1']), (x, y) => spines(x, y, ['#46b95a', '#7d5bd0', '#ffb347', '#ef4f3c', '#8fbcf7'])] },
 };
 
-const shopSign = (id, selected, { x, y, width, height, size, inset }) => touchable({ action: 'shop', value: id, label: selected ? `${SHOPS[id]}, bottega aperta` : SHOPS[id], hit: [x, y, width, height] },
+const padlock = (x, y) => at(x, y, stroke('M-6-4V-9Q-6-15 0-15T6-9V-4', 3.4) + box(-10, -5, 20, 16, 4, '#ffc629', line(3)) + stroke('M0 1V5', 3));
+const shopSign = (id, selected, closed, { x, y, width, height, size, inset }) => touchable({ action: 'shop', value: id, label: `${SHOPS[id]}${(closed && ', ancora chiusa') || (selected && ', bottega aperta') || ''}`, hit: [x, y, width, height] },
   stroke(`M${x + 16} ${y - 12}V${y + 6}M${x + width - 16} ${y - 12}V${y + 6}`, 3)
   + box(x + inset, y + 3, width - inset * 2, height - 6, 11, selected ? '#ffc629' : '#fff', line(selected ? 5 : 3.5))
-  + icon(SHOP_LOOKS[id].icon, x + width / 2, y + height / 2 - 9, height > 66 ? 0.9 : 0.74) + text(x + width / 2, y + height - 11, SHOPS[id], size));
+  + icon(SHOP_LOOKS[id].icon, x + width / 2, y + height / 2 - 9, height > 66 ? 0.9 : 0.74) + text(x + width / 2, y + height - 11, SHOPS[id], size) + (closed ? padlock(x + width - 18, y + 22) : ''));
 
 const scales = `${box(-20, -9, 40, 9, 3, '#ef4f3c', line(3.5))}${oval(0, -20, 13, 13, '#fff', line(3.5))}${stroke('M0-20l5-7', 3)}${path('M-26-46H26Q22-35 0-35T-26-46Z', '#c3cadb', line(3.5))}`;
 const bell = `${path('M-14-4Q-14-20 0-20T14-4Z', '#ffc629', line(3.5))}${box(-17, -5, 34, 6, 3, '#e29b12', line(3))}${oval(0, -22, 3, 3, '#fff', line(2.6))}`;
@@ -242,8 +243,8 @@ const arrange = (entries, columns, rows) => {
   return range(rows).map((row) => (row >= first ? entries.slice((row - first) * columns, (row - first + 1) * columns) : []));
 };
 
-/** One of the four shops. shelves: [{ id, price, taken }], nine at most. */
-export const shopPlace = ({ landscape = false, shop, shelves }) => {
+/** One of the four shops. shelves: [{ id, price, taken, selected }], nine at most. `libraryClosed` puts a padlock on the sign of the bookshop. */
+export const shopPlace = ({ landscape = false, shop, shelves, libraryClosed = false }) => {
   const look = SHOP_LOOKS[shop];
   const grid = landscape ? { x: 227, y: 122, width: 371, columns: 5, rows: 2, height: 106, scale: 1.5 } : { x: 10, y: 196, width: 370, columns: 3, rows: 3, height: 104, scale: 1.7 };
   const cell = (grid.width - 18) / grid.columns;
@@ -255,7 +256,7 @@ export const shopPlace = ({ landscape = false, shop, shelves }) => {
     });
     return empty.join('') + entries.map((entry, index) => product(entry, spot(index, entries.length, row))).join('');
   }).join('');
-  const signs = Object.keys(SHOPS).map((id, index) => shopSign(id, id === shop, landscape
+  const signs = Object.keys(SHOPS).map((id, index) => shopSign(id, id === shop, libraryClosed && id === 'lib', landscape
     ? { x: 2 + (index % 2) * 112, y: 116 + Math.floor(index / 2) * 80, width: 109, height: 74, size: 17.8, inset: 1.5 }
     : { x: 7 + index * 95, y: 114, width: 91, height: 64, size: 12.5, inset: 3 })).join('');
   const furniture = landscape
@@ -267,7 +268,7 @@ export const shopPlace = ({ landscape = false, shop, shelves }) => {
 };
 
 const countTag = (x, y, count, large) => at(x, y, box(large ? -23 : -19, large ? -12 : -10, large ? 46 : 38, large ? 24 : 20, 8, count ? '#fff' : '#e3dfe9', line(2.8)) + text(0, large ? 6.4 : 5, `×${count}`, large ? 17.8 : 13.5, count ? INK : '#5f5a7c'));
-const stock = ({ id, count }, { x, y, width, height, scale, kind, large }) => {
+const stock = ({ id, count, selected }, { x, y, width, height, scale, kind, large }) => {
   const picked = `<g${count ? '' : ' opacity="0.35"'}>`;
   const drawings = {
     tool: () => stroke(`M${x} ${y - height + 5}v15`, 4) + picked + icon(id, x, y - height / 2 - 3, scale) + '</g>' + countTag(x, y - (large ? 11 : 13), count, large),
@@ -275,11 +276,11 @@ const stock = ({ id, count }, { x, y, width, height, scale, kind, large }) => {
     crate: () => picked + icon(id, x - width * 0.2, y - 33 - 13 * scale, scale * 0.8) + icon(id, x + width * 0.2, y - 33 - 13 * scale, scale * 0.8) + icon(id, x, y - 35 - 15 * scale, scale) + '</g>'
       + box(x - width / 2 + 4, y - 36, width - 8, 34, 4, WOOD, line(4)) + stroke(`M${x - width / 2 + 6} ${y - 19}H${x + width / 2 - 6}`, 2.6, '#8a4f2c') + countTag(x, y - 19, count, large),
   };
-  return touchable({ action: 'look', value: id, label: `${nameOf(id)}: ${count}`, hit: [x - width / 2, y - height, width, height] }, drawings[kind]());
+  return touchable({ action: 'look', value: id, label: `${nameOf(id)}: ${count}`, hit: [x - width / 2, y - height, width, height], selected }, drawings[kind]());
 };
 const pegs = (x, y, width, height) => box(x, y, width, height, 10, '#ffc98f', line(5)) + range(Math.floor(height / 20)).flatMap((row) => range(Math.floor(width / 20)).map((column) => flat(x + 12 + column * 20, y + 12 + row * 20, 1.8, 1.8, '#b9723c'))).join('');
 
-/** The pantry. shelves: [{ id, count }] with the tools, the ingredients and the crops. */
+/** The pantry. shelves: [{ id, count, selected }] with the tools, the ingredients and the crops. */
 export const pantryPlace = ({ landscape = false, shelves }) => {
   const tools = shelves.filter(({ id }) => TOOLS.includes(id));
   const crops = shelves.filter(({ id }) => id in PLANTS);

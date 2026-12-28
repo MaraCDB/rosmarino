@@ -40,8 +40,8 @@ export const escapeText = (text) => String(text).replace(/[&<>"]/g, (character) 
 
 export const text = (x, y, content, size = 16, color = INK, weight = 700) => `<text x="${x}" y="${y}" font-family="Lexend, system-ui, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}" text-anchor="middle">${escapeText(content)}</text>`;
 
-/** An object to touch. The hit area is [x, y, width, height]. */
-export const touchable = ({ action, value, label, hit: [x, y, width, height] }, content) => `<g role="button" tabindex="0" data-action="${action}" data-value="${escapeText(value)}" aria-label="${escapeText(label)}"><rect data-hit="" x="${x}" y="${y}" width="${width}" height="${height}" rx="14" fill="transparent"/>${content}</g>`;
+/** An object to touch. The hit area is [x, y, width, height]; `selected` marks the chosen one. */
+export const touchable = ({ action, value, label, hit: [x, y, width, height], selected = false }, content) => `<g role="button" tabindex="0" data-action="${action}" data-value="${escapeText(value)}" aria-label="${escapeText(label)}"${selected ? ' aria-current="true"' : ''}><rect data-hit="" x="${x}" y="${y}" width="${width}" height="${height}" rx="14" fill="transparent"/>${content}</g>`;
 
 /** A drawing that stands alone. */
 export const picture = (viewBox, content, attributes = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" ${attributes}>${content}</svg>`;

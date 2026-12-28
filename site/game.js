@@ -5,7 +5,10 @@ import { START, awardTrophies, fillOrders, isStepDone, leaveKitchen, lendCoins }
 import { createStore } from './save.js';
 import * as character from './screens/character.js';
 import * as dining from './screens/dining.js';
+import * as garden from './screens/garden.js';
 import * as kitchen from './screens/kitchen.js';
+import * as pantry from './screens/pantry.js';
+import * as shops from './screens/shops.js';
 import * as title from './screens/title.js';
 
 const SCREEN_CHANGE_PAUSE = 250;
@@ -13,11 +16,12 @@ const BEFORE_GAME = ['title', 'crea'];
 const NAMING = ['crea', 'armadio'];
 const WITHOUT_NEW_CUSTOMERS = [...BEFORE_GAME, 'servizio'];
 const WITHOUT_LOANS = [...BEFORE_GAME, 'armadio', 'cucina', 'servizio'];
+const ITEM_ACTIONS = { orto: 'plant', spesa: 'pick', dispensa: 'look' };
 const PLAYER = { action: 'wardrobe', value: 'player' };
 const TITLE_IS_BEHIND = ['trattoria', ...BEFORE_GAME];
 
 /** The screen of each `state.view`. A place without one shows an empty place. */
-export const SCREENS = { title, crea: character, armadio: character, trattoria: dining, servizio: dining.service, cucina: kitchen };
+export const SCREENS = { title, crea: character, armadio: character, trattoria: dining, servizio: dining.service, cucina: kitchen, orto: garden, spesa: shops, dispensa: pantry };
 
 const emptyPlace = {
   actions: {},
@@ -72,8 +76,10 @@ export function perform(state, ui, env, action, value) {
   ui.message = [ui.message, ...news].filter(Boolean).join(' ');
 }
 
-/** What the buttons are about: screen, box, cooking step and whether the step is finished. */
-export const momentOf = (state, { panel }) => [state.view, panel, state.step, isStepDone(state)].join();
+const purchaseOf = ({ view, inv, got }, { shop, itemId }) => (view === 'spesa' ? [shop, itemId, inv[itemId], got[itemId]] : []);
+
+/** What the buttons are about: screen, box, cooking step and whether the step is finished; in the shops also the product and how many are owned. */
+export const momentOf = (state, ui) => [state.view, ui.panel, state.step, isStepDone(state), ...purchaseOf(state, ui)].join();
 
 /** True right after a change of moment, when a second quick tap must not count. */
 export const isTooSoon = (time, screenChangedAt) => time - screenChangedAt < SCREEN_CHANGE_PAUSE;
@@ -101,7 +107,7 @@ const isControl = ({ action, value }) => ({ dataset }) => dataset.action === act
 
 /**
  * The enabled control that gets the focus when a box closes, a screen opens or the focused control goes away:
- * the opener of the box, else the big button, else the first customer, else the first of the scene. Never the house.
+ * the opener of the box or the chosen object, else the big button, else the first customer, else the first of the scene. Never the house.
  */
 export const controlAfterBox = (controls, opener = {}) => {
   const candidates = controls.filter(({ dataset }) => dataset.action !== 'home');
@@ -148,7 +154,7 @@ export function startGame() {
       if (isClosing) return controlAfterBox(controlsOf(app), opener);
       if (previousView === 'armadio' && state.view === 'trattoria') return findAction(app, PLAYER);
       const isLost = isNewView ? isKey : focused && !kept;
-      return isLost ? controlAfterBox(controlsOf(app)) : kept;
+      return isLost ? controlAfterBox(controlsOf(app), { action: ITEM_ACTIONS[state.view], value: ui.itemId }) : kept;
     };
     const next = chooseFocus();
     if (next) {

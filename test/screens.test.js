@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TAP_ANGLE, stirTool } from '../site/art/kitchen.js';
-import { RECIPES } from '../site/data.js';
+import { ITEMS, PLANTS, RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
 import { controlAfterBox, createAct, createUi, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
 import { START, currentStep, isStepDone, startCooking } from '../site/rules.js';
@@ -598,4 +598,137 @@ test('the big button gets the focus in the kitchen, at every step', () => {
   assert.equal(controlAfterBox(controlsIn(show(state, ui))).className, 'main');
   finishStep(state, ui);
   assert.equal(controlAfterBox(controlsIn(show(state, ui))).dataset.action, 'next');
+});
+
+const mainOf = (html) => html.match(/<button class="main"[^>]*>[^<]*/)[0];
+const speechOf = (html) => html.match(/<p class="speech">(.*?)<\/p>/)[1];
+const selectedIn = (html) => [...html.matchAll(/data-value="(\w+)" aria-label="[^"]*" aria-current="true"/g)].map(([, value]) => value);
+const placeWith = (view, changes = {}) => diningWith([orderOf({ spaghetti: 1 })], { view, coins: 30, ...changes });
+
+test('four taps harvest 4 tomatoes', () => {
+  const state = placeWith('orto');
+  const { act, ui } = actingOn(state);
+  const labels = [0, 1, 2, 3].map((index) => {
+    const [, label] = show(state).match(/aria-label="Pomodori: (\w+) · 0 in dispensa"/);
+    act('plant', 'pomodori', 1000 + index);
+    return label;
+  });
+  assert.deepEqual(labels, ['Semina', 'Annaffia', 'Annaffia', 'Raccogli']);
+  assert.equal(state.crop.pomodori, 4);
+  assert.match(show(state, ui), /Pomodori: Semina · 4 in dispensa/);
+  assert.match(speechOf(show(state, ui)), /Pomodori.*Raccolto! 4/);
+});
+
+test('a closed plant says when it opens and does not grow', () => {
+  const state = placeWith('orto');
+  const ui = createUi();
+  assert.match(show(state), /Zucchine: Apre da Cuoco"/);
+  assert.match(show(state), /Limoni: Semi in regalo"/);
+  const pots = structuredClone(state.pots);
+  perform(state, ui, env, 'plant', 'zucchine');
+  assert.deepEqual(state.pots, pots);
+  assert.match(speechOf(show(state, ui)), /quando diventi Cuoco/);
+  assert.match(show(stateWith({ ...state, done: 3 })), /Zucchine: Semina · 0 in dispensa/);
+});
+
+test('the item asked for is the selected one on arrival', () => {
+  const state = placeWith('trattoria');
+  const ui = createUi();
+  perform(state, ui, env, 'goTo', 'orto:pomodori');
+  assert.deepEqual(selectedIn(show(state, ui)), ['pomodori']);
+  assert.match(speechOf(show(state, ui)), /<b>Pomodori<\/b> Tocca per seminare/);
+  state.view = 'trattoria';
+  perform(state, ui, env, 'goTo', 'ali:olio');
+  assert.deepEqual(selectedIn(show(state, ui)), ['olio']);
+  assert.match(speechOf(show(state, ui)), /<b>Olio d’oliva<\/b> 5 dosi\. Ne hai 0\./);
+  assert.match(mainOf(show(state, ui)), /data-value="olio">Compra: 4 monete/);
+});
+
+test('the first tap on a product does not spend coins', () => {
+  const state = placeWith('spesa');
+  const ui = createUi();
+  assert.match(mainOf(show(state, ui)), /disabled/);
+  perform(state, ui, env, 'buy', 'olio');
+  perform(state, ui, env, 'pick', 'olio');
+  assert.deepEqual([state.coins, state.inv.olio, ui.itemId], [30, undefined, 'olio']);
+  perform(state, ui, env, 'buy', 'olio');
+  assert.deepEqual([state.coins, state.inv.olio], [26, 5]);
+});
+
+test('a double tap neither picks and buys nor buys twice, even when the loan gives the coins back', () => {
+  const state = placeWith('spesa');
+  const { act } = actingOn(state);
+  act('pick', 'sale', 1000);
+  act('buy', 'sale', 1100);
+  assert.equal(state.inv.sale, undefined);
+  act('buy', 'sale', 1300);
+  act('buy', 'sale', 1400);
+  assert.equal(state.inv.sale, 5);
+
+  const poor = placeWith('spesa', { coins: 1, inv: { sale: 50 } });
+  const slow = actingOn(poor);
+  slow.act('pick', 'sale', 1000);
+  const { coins } = poor;
+  slow.act('buy', 'sale', 2000);
+  assert.equal(poor.coins, coins);
+  slow.act('buy', 'sale', 2100);
+  assert.equal(poor.inv.sale, 55);
+  slow.act('buy', 'sale', 2300);
+  assert.equal(poor.inv.sale, 60);
+});
+
+test('with too few coins the price is off, the words are kind and the focus goes to the product', () => {
+  const state = placeWith('spesa', { coins: 3 });
+  const html = show(state, { shop: 'cas', itemId: 'pentola' });
+  assert.match(mainOf(html), /disabled>Compra: 8 monete/);
+  assert.match(speechOf(html), /Mancano 5 monete: cucina un piatto/);
+  assert.deepEqual(controlAfterBox(controlsIn(html), { action: 'pick', value: 'pentola' }).dataset, { action: 'pick', value: 'pentola' });
+  assert.match(speechOf(show(state, { itemId: 'olio' })), /Manca 1 moneta:/);
+});
+
+test('the book shows Preso after buying', () => {
+  const state = placeWith('spesa', { done: 3, coins: 100 });
+  const ui = { ...createUi(), shop: 'lib' };
+  perform(state, ui, env, 'pick', 'pizza');
+  assert.match(mainOf(show(state, ui)), /Compra: 30 monete/);
+  perform(state, ui, env, 'buy', 'pizza');
+  assert.equal(state.coins, 70);
+  assert.match(show(state, ui), /La pizza di Rocco, preso/);
+  assert.match(mainOf(show(state, ui)), /disabled>Preso/);
+  assert.match(show(state, { shop: 'ali' }), /Mozzarella, 3 monete/);
+});
+
+test('a bought tool shows Preso', () => {
+  const html = show(placeWith('spesa', { inv: { pentola: 1 } }), { shop: 'cas', itemId: 'pentola' });
+  assert.match(html, /Pentola, preso/);
+  assert.match(mainOf(html), /disabled>Preso/);
+});
+
+test('the bookshop is closed below Cuoco', () => {
+  const state = placeWith('spesa');
+  const ui = createUi();
+  assert.match(show(state, ui), /Libreria, ancora chiusa/);
+  perform(state, ui, env, 'shop', 'lib');
+  assert.match(speechOf(show(state, ui)), /apre quando diventi Cuoco/i);
+  assert.doesNotMatch(show(state, ui), /data-action="pick"/);
+  assert.doesNotMatch(show(stateWith({ ...state, done: 3 }), ui), /chiusa|apre quando/i);
+});
+
+test('an open item names only open recipes', () => {
+  const words = (changes, itemId) => speechOf(show(placeWith('dispensa', changes), { itemId }));
+  assert.match(words({}, 'olio'), /Olio d’oliva.*Spaghetti al pomodoro, Bruschetta\./);
+  assert.doesNotMatch(words({}, 'olio'), /Frittata|pizza/i);
+  assert.match(words({ done: 3 }, 'olio'), /Frittata di zucchine/);
+  assert.match(words({}, 'mozzarella'), /Per ora non serve/);
+  assert.match(words({ got: { pizza: 1 } }, 'mozzarella'), /Serve per: /);
+});
+
+test('the pantry shows everything and an empty one gets a word from Nonna Regina', () => {
+  const html = show(placeWith('dispensa'));
+  assert.equal(countOf(html, /data-action="look"/g), Object.keys({ ...ITEMS, ...PLANTS }).length);
+  assert.match(speechOf(html), /Nonna Regina.*La dispensa è vuota!/);
+  const stocked = show(placeWith('dispensa', { inv: { olio: 5 }, crop: { pomodori: 4 } }));
+  assert.match(stocked, /Olio d’oliva: 5"/);
+  assert.match(stocked, /Pomodori: 4"/);
+  assert.doesNotMatch(stocked, /vuota/);
 });
