@@ -138,7 +138,7 @@ button:disabled { cursor: default; }
 @container (min-width: 350px) and (max-height: 620px) {
   .portrait .dressing { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; align-items: end; padding-top: 8px; }
   .portrait .figure { grid-area: 1 / 2; max-height: 164px; }
-  .portrait #name { padding: 0; font-size: 13px; }
+  .portrait #name { padding: 0; }
   .portrait:has(.dressing) .tags { right: 124px; flex-wrap: wrap; }
   .portrait:has(.dressing) .coins { margin-left: 0; }
 }
