@@ -1,0 +1,146 @@
+import { TROPHIES } from './data.js';
+import { createDevice } from './device.js';
+import { frame, placeLabel } from './frame.js';
+import { START, awardTrophies, fillOrders, leaveKitchen, lendCoins } from './rules.js';
+import { createStore } from './save.js';
+import * as character from './screens/character.js';
+import * as title from './screens/title.js';
+
+const MAIN_BUTTON_PAUSE = 250;
+const BEFORE_GAME = ['title', 'crea'];
+const NAMING = ['crea', 'armadio'];
+const WITHOUT_LOANS = [...BEFORE_GAME, 'armadio', 'cucina', 'servizio'];
+const TITLE_IS_BEHIND = ['trattoria', ...BEFORE_GAME];
+
+/** The screen of each `state.view`. A place without one shows an empty place. */
+export const SCREENS = { title, crea: character, armadio: character };
+
+const emptyPlace = {
+  actions: {},
+  render: ({ view, coins }, { landscape, message, speaker }) => frame({
+    place: view,
+    title: view === 'trattoria' ? 'Rosmarino' : placeLabel(view),
+    coins,
+    speaker,
+    message,
+    landscape,
+    scene: '',
+    mainAction: view === 'trattoria' ? undefined : { action: 'go', value: 'trattoria', label: 'Torna in sala' },
+  }),
+};
+
+const screenOf = (view) => SCREENS[view] ?? emptyPlace;
+
+const goTo = (state, ui, view) => {
+  if (state.view === 'cucina') leaveKitchen(state);
+  state.view = view;
+  ui.panel = null;
+};
+
+const sharedActions = {
+  go: goTo,
+  home: (state, ui) => goTo(state, ui, TITLE_IS_BEHIND.includes(state.view) ? 'title' : 'trattoria'),
+  close(state, ui) {
+    ui.panel = null;
+  },
+};
+
+/** What the screens remember while the page is open; never saved. */
+export const createUi = () => ({
+  landscape: false, message: '', speaker: '', panel: null, orderId: null, shop: 'ali', itemId: null, albumTab: null, albumPage: 0, lookPart: 'skin',
+});
+
+/** The HTML of the current screen; it changes neither the game nor the interface. */
+export const renderScreen = (state, ui, env) => screenOf(state.view).render(state, ui, env);
+
+/** Runs an action of the current screen, then orders, loan and trophies. */
+export function perform(state, ui, env, action, value) {
+  const run = screenOf(state.view).actions[action] ?? sharedActions[action];
+  if (!run) return;
+  Object.assign(ui, { message: '', speaker: '' });
+  run(state, ui, value, env);
+  if (!NAMING.includes(state.view)) state.name = state.view === 'title' ? character.cleanName(state.name) : character.playerName(state.name);
+  if (!BEFORE_GAME.includes(state.view)) fillOrders(state, env);
+  const news = [];
+  if (!WITHOUT_LOANS.includes(state.view) && lendCoins(state)) news.push('Nonna Regina ti presta qualche monetina.');
+  for (const id of awardTrophies(state)) news.push(`Traguardo: ${TROPHIES.find((trophy) => trophy.id === id).name}.`);
+  ui.message = [ui.message, ...news].filter(Boolean).join(' ');
+}
+
+const openStorage = () => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
+/** Starts the game in the page. */
+export function startGame() {
+  const app = document.querySelector('#app');
+  const announcer = document.querySelector('#announcer');
+  const storage = openStorage();
+  const store = createStore(storage);
+  const state = store.load();
+  const ui = createUi();
+  const env = { random: Math.random, month: () => new Date().getMonth(), now: Date.now, start: START };
+  let screenChangedAt = -Infinity;
+  state.name = character.cleanName(state.name);
+
+  const findFocused = ({ id, dataset }) => (id
+    ? document.getElementById(id)
+    : [...app.querySelectorAll('[data-action]')].find((element) => element.dataset.action === dataset.action && element.dataset.value === dataset.value));
+  const draw = () => {
+    const focused = app.contains(document.activeElement) ? document.activeElement : null;
+    app.innerHTML = renderScreen(state, ui, env);
+    const sheet = app.querySelector('.sheet');
+    if (sheet) app.querySelector('.frame').inert = true;
+    const next = focused && findFocused(focused);
+    if (next && !next.closest('[inert]')) {
+      next.focus();
+      if (next.matches('input')) next.setSelectionRange(next.value.length, next.value.length);
+    } else sheet?.focus();
+    announcer.textContent = app.querySelector('.speech')?.textContent ?? '';
+  };
+  const act = (action, value, time) => {
+    const { view } = state;
+    perform(state, ui, env, action, value);
+    if (state.view !== view) screenChangedAt = time;
+    store.save(state);
+    draw();
+  };
+
+  app.addEventListener('click', ({ target, timeStamp }) => {
+    const element = target.closest('[data-action]');
+    if (!element || element.disabled) return;
+    if (element.matches('.main') && timeStamp - screenChangedAt < MAIN_BUTTON_PAUSE) return;
+    act(element.dataset.action, element.dataset.value, timeStamp);
+  });
+  app.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.target.matches('input')) {
+      if (event.key === 'Enter') event.target.blur();
+      return;
+    }
+    const element = event.target.closest('[data-action]');
+    if (!element) return;
+    event.preventDefault();
+    if (!event.repeat) element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
+  app.addEventListener('input', ({ target }) => {
+    if (target.id !== 'name') return;
+    state.name = target.value;
+    store.save(state);
+  });
+  createDevice({
+    root: document.body,
+    storage,
+    onBack: () => {
+      if (state.view !== 'title') act('home', '', performance.now());
+    },
+    onResize: (landscape) => {
+      ui.landscape = landscape;
+      draw();
+    },
+  });
+}

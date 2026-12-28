@@ -1,0 +1,129 @@
+export const FRAME_KEY = 'rosmarino.frame';
+
+const PHONE_QUERY = '(min-width: 560px) and (min-height: 560px) and (hover: hover) and (pointer: fine)';
+const CONSOLE_QUERY = '(min-width: 1120px) and (min-height: 560px) and (hover: hover) and (pointer: fine)';
+const EMBEDDED = /^#(console|incorporato)$/;
+const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const NEAREST_STEP = 6;
+const SIDE_WEIGHT = 2.2;
+
+/** The frame chosen for the computer: 'phone' unless 'console' was saved. */
+export function readFrame(storage) {
+  try {
+    return storage.getItem(FRAME_KEY) === 'console' ? 'console' : 'phone';
+  } catch {
+    return 'phone';
+  }
+}
+
+/** Saves the chosen frame; a blocked storage is ignored. */
+export function writeFrame(storage, frame) {
+  try {
+    storage.setItem(FRAME_KEY, frame);
+  } catch {
+    return;
+  }
+}
+
+const centerOf = ({ x, y, width, height }) => [x + width / 2, y + height / 2];
+
+/**
+ * The index in `targets` of the nearest rectangle in the direction of an arrow key.
+ * `current` is an index too: it stays when nothing lies that way. From -1 the first target is taken.
+ */
+export function nextFocus(current, targets, key) {
+  if (!targets[current]) return targets.length ? 0 : -1;
+  const [stepX, stepY] = DIRECTIONS[key];
+  const [startX, startY] = centerOf(targets[current]);
+  let nearest = current;
+  let shortest = Infinity;
+  targets.forEach((target, index) => {
+    const [x, y] = centerOf(target);
+    const along = (x - startX) * stepX + (y - startY) * stepY;
+    const distance = along + Math.abs((x - startX) * stepY + (y - startY) * stepX) * SIDE_WEIGHT;
+    if (along >= NEAREST_STEP && distance < shortest) [nearest, shortest] = [index, distance];
+  });
+  return nearest;
+}
+
+/**
+ * Starts the frame around #app: Telefono/Console choice, cross, A and B.
+ * `onResize(landscape)` runs at once and whenever #app changes between tall and wide.
+ * `onBack()` runs for B when no box is open.
+ */
+export function createDevice({ root, storage, onBack, onResize }) {
+  const app = root.querySelector('#app');
+  const versions = root.querySelector('#versions');
+  const phone = matchMedia(PHONE_QUERY);
+  const wideScreen = matchMedia(CONSOLE_QUERY);
+  const embedded = EMBEDDED.test(location.hash);
+  let choice = readFrame(storage);
+  let landscape;
+
+  const measure = () => {
+    const wide = app.clientWidth > app.clientHeight;
+    if (wide === landscape) return;
+    landscape = wide;
+    onResize(landscape);
+  };
+  const applyFrame = () => {
+    const canChoose = wideScreen.matches && !embedded;
+    const fallback = phone.matches && !embedded ? 'phone' : 'none';
+    root.dataset.frame = canChoose ? choice : fallback;
+    versions.hidden = !canChoose;
+    versions.querySelectorAll('button').forEach((button) => button.setAttribute('aria-pressed', button.dataset.frameChoice === choice));
+    measure();
+  };
+  const findTargets = () => [...app.querySelectorAll('[data-action]:not(:disabled), a[href], input')]
+    .filter((element) => !element.closest('[inert]') && element.getClientRects().length);
+  const findMain = (targets) => targets.find((element) => element.matches('.main'));
+  const press = (element) => element?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  const move = (key) => {
+    const targets = findTargets();
+    const current = targets.indexOf(document.activeElement);
+    const rectangles = targets.map((element) => (element.querySelector('[data-hit]') ?? element).getBoundingClientRect());
+    const next = current < 0 && findMain(targets) ? targets.indexOf(findMain(targets)) : nextFocus(current, rectangles, key);
+    targets[next]?.focus();
+  };
+  const buttons = {
+    a: () => {
+      const targets = findTargets();
+      press(targets.find((element) => element === document.activeElement) ?? findMain(targets));
+    },
+    b: () => {
+      const close = app.querySelector('[data-close]');
+      if (close) press(close);
+      else onBack();
+    },
+  };
+
+  versions.addEventListener('click', ({ target }) => {
+    const button = target.closest('button');
+    if (!button) return;
+    choice = button.dataset.frameChoice;
+    writeFrame(storage, choice);
+    applyFrame();
+  });
+  root.querySelectorAll('[data-key]').forEach((button) => {
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+    button.addEventListener('click', () => {
+      root.dataset.choosing = '';
+      const { key } = button.dataset;
+      if (buttons[key]) buttons[key]();
+      else move(key);
+    });
+  });
+  app.addEventListener('pointerdown', () => delete root.dataset.choosing);
+  document.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape') buttons.b();
+    if (!DIRECTIONS[event.key] || event.target.matches('input')) return;
+    event.preventDefault();
+    root.dataset.choosing = '';
+    move(event.key);
+  });
+  phone.addEventListener('change', applyFrame);
+  wideScreen.addEventListener('change', applyFrame);
+  new ResizeObserver(measure).observe(app);
+  applyFrame();
+}
