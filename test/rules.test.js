@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLANTS, RECIPES, TROPHIES } from '../site/data.js';
 import {
-  START, awardTrophies, buy, fillOrders, isPlantOpen, isRecipeOpen, leaveKitchen, lendCoins, level,
+  START, awardTrophies, buy, canFinishOrder, fillOrders, isPlantOpen, isRecipeOpen, leaveKitchen, lendCoins, level,
   missingFor, nextStep, priceOf, shopStock, skipOrder, startCooking, starsFor, tapStep, tendPlant,
 } from '../site/rules.js';
 import { loadOldGame } from './old-game.js';
@@ -424,6 +424,7 @@ test('a table with two dishes is served when both are ready', () => {
   startCooking(state, 1, 'spaghetti', env);
   const second = cookAll(state, env);
   assert.deepEqual([second.bill.pay, second.bill.tip, state.served, state.orders], [32, 4, 1, []]);
+  assert.deepEqual([Object.keys(second.bill.items).length, second.bill.seat], [2, 0]);
 });
 
 test('nextStep twice serves once', () => {
@@ -501,4 +502,15 @@ test('trophies are awarded once, the same eight as before', () => {
 
   const early = freshState({ served: 9, done: 10 });
   assert.deepEqual(awardTrophies(early), ['c1', 'p1', 'p10']);
+});
+
+test('an order can be finished only when the pantry is enough for all its dishes', () => {
+  const both = { bruschetta: 1, spaghetti: 1 };
+  const state = freshState(stocked('spaghetti', 1));
+  state.inv.pane = 1;
+  const pantry = plain({ inv: state.inv, crop: state.crop });
+  assert.equal(canFinishOrder(state, order({ spaghetti: 1 })), true);
+  assert.equal(canFinishOrder(state, order(both)), false);
+  assert.equal(canFinishOrder(state, order(both, { done: ['bruschetta'] })), true);
+  assert.deepEqual(plain({ inv: state.inv, crop: state.crop }), pantry);
 });

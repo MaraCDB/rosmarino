@@ -6,7 +6,7 @@ const SEAT_COUNT = 3;
 const TABLE_NUMBERS = 6;
 const RIPE_STAGE = 3;
 const PANTRY_GIFT_EVERY = 5;
-const PANTRY_GIFT_AMOUNT = 3;
+export const PANTRY_GIFT_AMOUNT = 3;
 const COINS_PER_STAR = 3;
 const SPLASH_CHANCE = 0.5;
 const FAST_SECONDS = 20;
@@ -68,6 +68,30 @@ export function missingFor(state, recipeId, qty) {
   const fromGarden = Object.entries(crop).map(([id, perPortion]) => (
     { id, kind: 'crop', have: stockOf(state.crop, id), need: perPortion * qty, place: 'orto' }));
   return [...fromShops, ...fromGarden].filter((entry) => entry.have < entry.need);
+}
+
+const useIngredients = (state, recipeId, qty) => {
+  const { need, crop } = RECIPES[recipeId];
+  for (const id of need) if (!isTool(id)) state.inv[id] -= qty;
+  for (const [id, perPortion] of Object.entries(crop)) state.crop[id] -= perPortion * qty;
+};
+
+const takeGardenTip = (state, recipeId, qty) => {
+  const [tipPlant] = Object.keys(RECIPES[recipeId].crop);
+  if (!tipPlant || !(state.crop[tipPlant] > 0)) return 0;
+  state.crop[tipPlant]--;
+  return 2 * qty;
+};
+
+/** Whether the pantry is enough for all the dishes an order still waits for, cooked one after the other. */
+export function canFinishOrder(state, order) {
+  const pantry = { inv: { ...state.inv }, crop: { ...state.crop } };
+  return Object.entries(order.items).filter(([recipeId]) => !order.done.includes(recipeId)).every(([recipeId, qty]) => {
+    if (missingFor(pantry, recipeId, qty).length) return false;
+    useIngredients(pantry, recipeId, qty);
+    takeGardenTip(pantry, recipeId, qty);
+    return true;
+  });
 }
 
 /** Coins still to spend in the shops to cook `qty` portions. */
@@ -233,7 +257,7 @@ function serveTable(state, order, env) {
   );
   state.coins += pay + order.tip;
   const gifts = [...seasonGift(state, env), ...lemonGift(state), ...pantryGift(state), ...starGifts(state, order)];
-  state.bill = { c: order.c, t: order.t, pay, tip: order.tip, gifts };
+  state.bill = { c: order.c, t: order.t, pay, tip: order.tip, gifts, items: order.items, seat: order.seat };
   state.orders = state.orders.filter((candidate) => candidate.id !== order.id);
   state.view = 'servizio';
   return state.bill;
@@ -241,23 +265,17 @@ function serveTable(state, order, env) {
 
 function finishDish(state, env) {
   const { rec, qty } = state;
-  const { need, crop } = RECIPES[rec];
   const seconds = (env.now() - state.t0) / 1000;
   if (state.t0 && seconds < FAST_SECONDS) state.flash = 1;
   if (state.t0 && seconds > SLOW_SECONDS) state.snail = 1;
-  for (const id of need) if (!isTool(id)) state.inv[id] -= qty;
-  for (const [id, perPortion] of Object.entries(crop)) state.crop[id] -= perPortion * qty;
+  useIngredients(state, rec, qty);
   state.done += qty;
   state.made[rec] = stockOf(state.made, rec) + qty;
 
   const order = state.orders.find((candidate) => candidate.id === state.oid);
   if (!order) return null;
   order.done.push(rec);
-  const [tipPlant] = Object.keys(crop);
-  if (tipPlant && state.crop[tipPlant] > 0) {
-    state.crop[tipPlant]--;
-    order.tip += 2 * qty;
-  }
+  order.tip += takeGardenTip(state, rec, qty);
   const isComplete = Object.keys(order.items).every((id) => order.done.includes(id));
   return isComplete ? serveTable(state, order, env) : null;
 }

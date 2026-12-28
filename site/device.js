@@ -3,6 +3,7 @@ export const FRAME_KEY = 'rosmarino.frame';
 const PHONE_QUERY = '(min-width: 560px) and (min-height: 560px) and (hover: hover) and (pointer: fine)';
 const CONSOLE_QUERY = '(min-width: 1120px) and (min-height: 560px) and (hover: hover) and (pointer: fine)';
 const EMBEDDED = /^#(console|incorporato)$/;
+const SHEET_SCROLL = 90;
 const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const NEAREST_STEP = 6;
 const SIDE_WEIGHT = 2.2;
@@ -83,6 +84,7 @@ export function createDevice({ root, storage, onBack, onResize }) {
     const current = targets.indexOf(document.activeElement);
     const rectangles = targets.map((element) => (element.querySelector('[data-hit]') ?? element).getBoundingClientRect());
     const next = current < 0 && findMain(targets) ? targets.indexOf(findMain(targets)) : nextFocus(current, rectangles, key);
+    if (next === current) app.querySelector('.sheet .body')?.scrollBy(0, DIRECTIONS[key][1] * SHEET_SCROLL);
     targets[next]?.focus();
   };
   const buttons = {

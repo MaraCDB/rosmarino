@@ -4,28 +4,30 @@ import { frame, placeLabel } from './frame.js';
 import { START, awardTrophies, fillOrders, leaveKitchen, lendCoins } from './rules.js';
 import { createStore } from './save.js';
 import * as character from './screens/character.js';
+import * as dining from './screens/dining.js';
 import * as title from './screens/title.js';
 
 const SCREEN_CHANGE_PAUSE = 250;
 const BEFORE_GAME = ['title', 'crea'];
 const NAMING = ['crea', 'armadio'];
+const WITHOUT_NEW_CUSTOMERS = [...BEFORE_GAME, 'servizio'];
 const WITHOUT_LOANS = [...BEFORE_GAME, 'armadio', 'cucina', 'servizio'];
 const TITLE_IS_BEHIND = ['trattoria', ...BEFORE_GAME];
 
 /** The screen of each `state.view`. A place without one shows an empty place. */
-export const SCREENS = { title, crea: character, armadio: character };
+export const SCREENS = { title, crea: character, armadio: character, trattoria: dining, servizio: dining.service };
 
 const emptyPlace = {
   actions: {},
   render: ({ view, coins }, { landscape, message, speaker }) => frame({
     place: view,
-    title: view === 'trattoria' ? 'Rosmarino' : placeLabel(view),
+    title: placeLabel(view),
     coins,
     speaker,
     message,
     landscape,
     scene: '',
-    mainAction: view === 'trattoria' ? undefined : { action: 'go', value: 'trattoria', label: 'Torna in sala' },
+    mainAction: { action: 'go', value: 'trattoria', label: 'Torna in sala' },
   }),
 };
 
@@ -34,7 +36,7 @@ const screenOf = (view) => SCREENS[view] ?? emptyPlace;
 const goTo = (state, ui, view) => {
   if (state.view === 'cucina') leaveKitchen(state);
   state.view = view;
-  ui.panel = null;
+  Object.assign(ui, { panel: null, itemId: null });
 };
 
 const sharedActions = {
@@ -60,14 +62,15 @@ export function perform(state, ui, env, action, value) {
   Object.assign(ui, { message: '', speaker: '' });
   run(state, ui, value, env);
   if (!NAMING.includes(state.view)) state.name = state.view === 'title' ? character.cleanName(state.name) : character.playerName(state.name);
-  if (!BEFORE_GAME.includes(state.view)) fillOrders(state, env);
+  if (!WITHOUT_NEW_CUSTOMERS.includes(state.view)) fillOrders(state, env);
   const news = [];
   if (!WITHOUT_LOANS.includes(state.view) && lendCoins(state)) news.push('Nonna Regina ti presta qualche monetina.');
-  for (const id of awardTrophies(state)) news.push(`Traguardo: ${TROPHIES.find((trophy) => trophy.id === id).name}.`);
+  const trophies = awardTrophies(state).map((id) => TROPHIES.find((trophy) => trophy.id === id).name);
+  if (trophies.length) news.push(`${trophies.length > 1 ? 'Traguardi' : 'Traguardo'}: ${trophies.join(', ')}.`);
   ui.message = [ui.message, ...news].filter(Boolean).join(' ');
 }
 
-/** True right after a screen change, when a second quick tap must not count. */
+/** True right after a new screen or box, when a second quick tap must not count. */
 export const isTooSoon = (time, screenChangedAt) => time - screenChangedAt < SCREEN_CHANGE_PAUSE;
 
 const openStorage = () => {
@@ -88,18 +91,23 @@ export function startGame() {
   const ui = createUi();
   const env = { random: Math.random, month: () => new Date().getMonth(), now: Date.now, start: START };
   let screenChangedAt = -Infinity;
+  let opener;
   state.name = character.cleanName(state.name);
 
-  const findFocused = ({ id, dataset }) => (id
-    ? document.getElementById(id)
-    : [...app.querySelectorAll('[data-action]')].find((element) => element.dataset.action === dataset.action && element.dataset.value === dataset.value));
-  const draw = () => {
+  const findAction = (root, { action, value }) => [...root.querySelectorAll('[data-action]:not(:disabled)')]
+    .find(({ dataset }) => dataset.action === action && dataset.value === value);
+  const draw = (pressed) => {
     const focused = app.contains(document.activeElement) ? document.activeElement : null;
+    const hadSheet = app.querySelector('.sheet') !== null;
     app.innerHTML = renderScreen(state, ui, env);
     const sheet = app.querySelector('.sheet');
     if (sheet) app.querySelector('.frame').inert = true;
-    const next = focused && findFocused(focused);
-    if (next && !next.closest('[inert]')) {
+    if (sheet && !hadSheet) opener = pressed;
+    const isClosing = hadSheet && !sheet;
+    const next = isClosing
+      ? findAction(app, opener) ?? app.querySelector('.main:not(:disabled)') ?? app.querySelector('[data-action]')
+      : focused && (focused.id ? document.getElementById(focused.id) : findAction(sheet ?? app, focused.dataset));
+    if (next) {
       next.focus();
       if (next.matches('input')) next.setSelectionRange(next.value.length, next.value.length);
     } else sheet?.focus();
@@ -108,10 +116,11 @@ export function startGame() {
   const act = (action, value, time) => {
     if (isTooSoon(time, screenChangedAt)) return;
     const { view } = state;
+    const { panel } = ui;
     perform(state, ui, env, action, value);
-    if (state.view !== view) screenChangedAt = time;
+    if (state.view !== view || ui.panel !== panel) screenChangedAt = time;
     store.save(state);
-    draw();
+    draw({ action, value });
   };
 
   app.addEventListener('click', ({ target, timeStamp }) => {

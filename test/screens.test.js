@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
 import { createUi, isTooSoon, perform, renderScreen } from '../site/game.js';
 import { START } from '../site/rules.js';
@@ -7,6 +8,7 @@ import { createState } from '../site/save.js';
 
 const env = { random: () => 0.4, month: () => 5, now: () => 0, start: START };
 const stateWith = (changes) => ({ ...createState(), ...changes });
+const orderOf = (items, changes = {}) => ({ id: 1, t: 1, c: 'ugo', items, done: [], tip: 0, seat: 0, ...changes });
 const show = (state, ui = {}) => renderScreen(state, { ...createUi(), ...ui }, env);
 const placesOf = (html) => [...html.matchAll(/class="place" data-action="go" data-value="(\w+)"/g)].map(([, place]) => place);
 
@@ -60,7 +62,7 @@ test('the band shows four places and never the current one', () => {
 
 test('rendering in the other orientation leaves the state equal', () => {
   for (const view of ['title', 'crea', 'armadio', 'cucina', 'trattoria']) {
-    const state = stateWith({ view, name: 'Mara', rec: 'spaghetti', oid: 1, qty: 1, step: 2, n: 1 });
+    const state = stateWith({ view, name: 'Mara', orders: [orderOf({ spaghetti: 1 })], rec: 'spaghetti', oid: 1, qty: 1, step: 2, n: 1 });
     const before = structuredClone(state);
     assert.notEqual(show(state, { landscape: false }), show(state, { landscape: true }));
     assert.deepEqual(state, before);
@@ -98,4 +100,131 @@ test('a box always has one way to close it', () => {
   const closers = (html) => html.match(/data-close/g).length;
   assert.equal(closers(panel({ title: 'Prova', body: '' })), 1);
   assert.equal(closers(panel({ title: 'Prova', body: '', actions: [{ action: 'closeBill', label: 'Fatto', main: true, close: true }] })), 1);
+});
+
+const diningWith = (orders, changes = {}) => stateWith({ view: 'trattoria', name: 'Mara', orders, seq: orders.length, ...changes });
+const stockFor = (recipeId, qty = 1) => {
+  const { need, crop } = RECIPES[recipeId];
+  return {
+    inv: Object.fromEntries(need.map((id) => [id, qty])),
+    crop: Object.fromEntries(Object.entries(crop).map(([id, perPortion]) => [id, perPortion * qty])),
+  };
+};
+const billOf = (changes = {}) => ({ c: 'ugo', t: 1, pay: 14, tip: 2, gifts: [], items: { spaghetti: 1 }, seat: 0, ...changes });
+const countOf = (html, pattern) => [...html.matchAll(pattern)].length;
+
+test('Passo is hidden before the first dish', () => {
+  const orders = [orderOf({ spaghetti: 1 })];
+  assert.doesNotMatch(show(diningWith(orders), { panel: 'order', orderId: 1 }), /Passo/);
+  assert.match(show(diningWith(orders, { done: 1 }), { panel: 'order', orderId: 1 }), /data-action="skip" data-value="1"/);
+});
+
+test('a missing tomato links to the garden and missing oil to Alimentari', () => {
+  const state = diningWith([orderOf({ spaghetti: 1 })]);
+  const html = show(state, { panel: 'order', orderId: 1 });
+  assert.match(html, /data-value="orto:pomodori"/);
+  assert.match(html, /data-value="ali:olio"[^]*?Alimentari/);
+
+  const ui = { ...createUi(), panel: 'order', orderId: 1, shop: 'cas' };
+  perform(state, ui, env, 'goTo', 'ali:olio');
+  assert.deepEqual([state.view, ui.shop, ui.itemId, ui.panel], ['spesa', 'ali', 'olio', null]);
+  state.view = 'trattoria';
+  perform(state, ui, env, 'goTo', 'orto:pomodori');
+  assert.deepEqual([state.view, ui.shop, ui.itemId], ['orto', 'ali', 'pomodori']);
+  perform(state, ui, env, 'go', 'spesa');
+  assert.equal(ui.itemId, null);
+});
+
+test('a closed plant has no button', () => {
+  const html = show(diningWith([orderOf({ limone: 1 })]), { panel: 'order', orderId: 1 });
+  assert.match(html, /Limoni/);
+  assert.doesNotMatch(html, /orto:limoni/);
+});
+
+test('a dish already made stays marked', () => {
+  const html = show(diningWith([orderOf({ spaghetti: 2, bruschetta: 1 }, { done: ['spaghetti'] })], { done: 2 }), { panel: 'order', orderId: 1 });
+  assert.equal(countOf(html, /Già pronto/g), 1);
+  assert.match(html, /class="order done">[^]*?2\u00a0×\u00a0Spaghetti al pomodoro/);
+  assert.doesNotMatch(html, /1:spaghetti/);
+  assert.match(html, /data-value="1:bruschetta"/);
+});
+
+test('Cucina follows the chosen customer and is off when something is missing', () => {
+  const orders = [orderOf({ bruschetta: 1 }), orderOf({ spaghetti: 1 }, { id: 2, c: 'kiwi', seat: 1 })];
+  const state = diningWith(orders, { done: 1, ...stockFor('spaghetti') });
+  state.inv.pane = 0;
+  const main = (html) => html.match(/<button class="main"[^>]*>/)[0];
+  assert.match(main(show(state)), /disabled/);
+  assert.match(show(state), /Per il Signor Ugo ti manca: /);
+  assert.match(main(show(state, { orderId: 2 })), /data-value="2:spaghetti"/);
+  assert.doesNotMatch(main(show(state, { orderId: 2 })), /disabled/);
+});
+
+test('a customer is chosen from text and cooking twice changes nothing', () => {
+  const state = diningWith([orderOf({ spaghetti: 1 })], stockFor('spaghetti'));
+  const ui = createUi();
+  perform(state, ui, env, 'customer', '1');
+  assert.deepEqual([ui.panel, ui.orderId], ['order', 1]);
+  perform(state, ui, env, 'cook', '1:spaghetti');
+  assert.deepEqual([state.view, state.rec, state.oid, ui.panel], ['cucina', 'spaghetti', 1, null]);
+  const cooking = structuredClone(state);
+  perform(state, ui, env, 'cook', '1:spaghetti');
+  assert.deepEqual(state, cooking);
+});
+
+test('Passo frees the table for somebody else', () => {
+  const state = diningWith([orderOf({ spaghetti: 1 })], { done: 1 });
+  const ui = { ...createUi(), panel: 'order', orderId: 1 };
+  perform(state, ui, env, 'skip', '1');
+  assert.ok(state.orders.every(({ id }) => id !== 1));
+  assert.deepEqual([ui.panel, ui.orderId], [null, null]);
+  assert.match(ui.message, /^Il Signor Ugo torna un’altra volta\./);
+});
+
+test('the bill lists pay, tip and every gift type', () => {
+  const gifts = [
+    { type: 'season', recipe: 'biscotti' }, { type: 'lemon', recipe: 'limone' },
+    { type: 'pantry', item: 'farina' }, { type: 'star', recipe: 'spaghetti', stars: 2, coins: 6 },
+  ];
+  const state = diningWith([], { view: 'servizio', done: 1, bill: billOf({ gifts }) });
+  assert.doesNotMatch(show(state), /14 monete/);
+  const html = show(state, { panel: 'bill' });
+  for (const text of ['14 monete', '2 monete', 'Biscotti', 'Semi di limone', '3 × Farina', 'nuova stella! Un ricordo del Signor Ugo e 6 monete']) {
+    assert.ok(html.includes(text), text);
+  }
+  assert.equal(countOf(html, /<li>/g), 4);
+  const plainBill = show({ ...state, bill: billOf({ tip: 0 }) }, { panel: 'bill' });
+  assert.doesNotMatch(plainBill, /Mancia|<li>/);
+});
+
+test('a new customer waits for the bill to be closed', () => {
+  const state = diningWith([], { view: 'servizio', done: 1, bill: billOf() });
+  const ui = createUi();
+  perform(state, ui, env, 'home', '');
+  assert.deepEqual([state.view, ui.panel, state.orders.length], ['servizio', 'bill', 0]);
+  const { coins } = state;
+  perform(state, ui, env, 'closeBill', '');
+  assert.deepEqual([state.view, state.bill, ui.panel, state.orders.length > 0, state.coins], ['trattoria', null, null, true, coins]);
+  assert.match(ui.message, /^Il Signor Ugo saluta/);
+});
+
+test('one order leaves two empty tables', () => {
+  const html = show(diningWith([orderOf({ spaghetti: 1 })]));
+  assert.equal(countOf(html, /data-action="customer"/g), 1);
+  const full = show(diningWith(['ugo', 'kiwi', 'polpetta'].map((c, seat) => orderOf({ spaghetti: 1 }, { id: seat + 1, c, seat }))));
+  assert.equal(countOf(full, /data-action="customer"/g), 3);
+});
+
+test('two portions show two plates', () => {
+  const plates = (items) => countOf(show(diningWith([], { view: 'servizio', done: 1, bill: billOf({ items }) })), /data-food="spaghetti"/g);
+  assert.equal(plates({ spaghetti: 1 }), 1);
+  assert.equal(plates({ spaghetti: 2 }), 2);
+});
+
+test('Nonna Regina tells the level and the dishes to the next one', () => {
+  const state = diningWith([orderOf({ spaghetti: 1 })]);
+  const ui = createUi();
+  perform(state, ui, env, 'regina', '');
+  assert.match(show(state, ui), /Sei [^<]+<\/b>Ancora \d+ piatt[io] per diventare /);
+  assert.match(show({ ...state, done: 999 }, ui), /Il menù è tuo!/);
 });
