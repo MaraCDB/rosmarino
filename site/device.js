@@ -1,3 +1,5 @@
+import { isAside } from './frame.js';
+
 export const FRAME_KEY = 'rosmarino.frame';
 
 const PHONE_QUERY = '(min-width: 560px) and (min-height: 560px) and (hover: hover) and (pointer: fine)';
@@ -92,7 +94,7 @@ export function createDevice({ root, storage, onBack, onResize }) {
     const targets = findTargets();
     const current = targets.indexOf(document.activeElement);
     const rectangles = targets.map((element) => (element.querySelector('[data-hit]') ?? element).getBoundingClientRect());
-    const start = findMain(targets) ?? targets.find(({ dataset }) => dataset.action !== 'home');
+    const start = findMain(targets) ?? targets.find((element) => !isAside(element));
     const next = current < 0 && start ? targets.indexOf(start) : nextFocus(current, rectangles, key);
     if (next === current) app.querySelector('.sheet .body')?.scrollBy(0, DIRECTIONS[key][1] * SHEET_SCROLL);
     targets[next]?.focus();

@@ -13,7 +13,6 @@ const PLACES = {
   collezione: { label: 'Collezione', icon: drawIcon(path('M20 10Q12 5 4 8V32Q12 29 20 34Q28 29 36 32V8Q28 5 20 10Z', '#fff', line(3)) + path('M20 10V34', 'none', line(3)) + path('M28 14q4-4 5 0t-5 7q-6-3-5-7t5 0', '#ff4f7b', `stroke="${INK}" stroke-width="2"`)) },
 };
 const BUBBLE_OVER_SCENE = ['title', 'crea', 'armadio'];
-const AWAY_PLACES = ['orto', 'spesa', 'dispensa', 'collezione'];
 
 /** Makes a text safe inside HTML content and quoted attributes. */
 export const escapeHtml = (text) => escapeText(String(text));
@@ -27,9 +26,12 @@ export const actionAttributes = (action, value = '') => `data-action="${action}"
 /** The big button. */
 export const mainButton = ({ action, value, label, disabled = false }) => `<button class="main" ${actionAttributes(action, value)}${disabled ? ' disabled' : ''}>${escapeHtml(label)}</button>`;
 
-const placeButton = (place) => `<button class="place" ${actionAttributes('go', place)}>${PLACES[place].icon}<span>${PLACES[place].label}</span></button>`;
+/** True for the controls that never get the starting focus: the house and the menu of the places. */
+export const isAside = ({ dataset, className }) => dataset.action === 'home' || className === 'place';
 
-const placeBand = (current) => `<nav class="places" aria-label="Luoghi">${AWAY_PLACES.map((place) => placeButton(place === current ? 'trattoria' : place)).join('')}</nav>`;
+const placeButton = (place, current) => `<button class="place" ${actionAttributes('go', place)}${place === current ? ' aria-current="page"' : ''}>${PLACES[place].icon}<span>${PLACES[place].label}</span></button>`;
+
+const placeBand = (current) => `<nav class="places" aria-label="Luoghi">${Object.keys(PLACES).map((place) => placeButton(place, current)).join('')}</nav>`;
 
 const homeTag = (place) => {
   const label = ['trattoria', 'crea'].includes(place) ? 'Torna al titolo' : 'Torna in sala';
@@ -41,7 +43,7 @@ const speech = (speaker, message) => `<p class="speech">${speaker ? `<b>${escape
 /**
  * The complete HTML of a screen. `scene` is HTML; every other text is escaped here.
  * `subtitle` is a small line above the title. In landscape the kitchen shows its title beside the scene.
- * `mainAction` is { action, value, label, disabled }. `controls` is HTML that replaces the four places.
+ * `mainAction` is { action, value, label, disabled }. `controls` is HTML that replaces the five places.
  */
 export function frame({ place, title, subtitle, coins, speaker, message, scene, mainAction, landscape, controls }) {
   const heading = title ? `<h1 class="tag">${subtitle ? `<small>${escapeHtml(subtitle)}</small> ` : ''}${escapeHtml(title)}</h1>` : '';

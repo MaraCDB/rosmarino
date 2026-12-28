@@ -44,13 +44,21 @@ button:disabled { cursor: default; }
 .landscape .band .tag { height: auto; min-height: 30px; background: none; box-shadow: none; color: #fff; font: 400 23px/1 var(--display); }
 .landscape .band .speech { border-radius: 16px; padding: 8px 12px; font-size: 14px; }
 @container (max-height: 400px) { .landscape:not([data-place="cucina"]) .band:has(.speech) .tag { display: none; } }
-.places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.landscape .places { grid-template-columns: 1fr 1fr; }
-.place { height: 80px; display: grid; justify-items: center; align-content: center; gap: 4px; border-radius: 22px; background: #fff; box-shadow: 0 5px 0 var(--grape-dark); font-size: 13px; font-weight: 600; }
-.landscape .place { height: 70px; }
+.places { display: flex; gap: 4px; }
+.landscape .places { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.place { flex: 1 1 auto; min-width: 46px; height: 80px; display: grid; justify-items: center; align-content: center; gap: 4px; border: 3px solid #fff; border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--grape-dark); font-size: 13px; font-weight: 600; }
+.place[aria-current] { transform: translateY(4px); border-color: var(--ink); background: var(--sun); box-shadow: none; cursor: default; }
+.landscape .place { height: 64px; }
+.landscape .place:first-child { grid-column: 1 / -1; height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .place svg { width: 42px; height: 42px; }
 .landscape .place svg { width: 36px; height: 36px; }
-@container (max-height: 400px) { .landscape .place { height: 62px; } }
+@container (max-height: 400px) {
+  .landscape .band { gap: 8px; }
+  .landscape .places { gap: 6px 8px; }
+  .landscape .place { height: 50px; gap: 1px; border-radius: 16px; font-size: 12px; line-height: 1.1; }
+  .landscape .place:first-child { height: 44px; }
+  .landscape .place svg { width: 26px; height: 26px; }
+}
 .main { width: 100%; min-height: 60px; border-radius: 32px; padding: 0 12px 2px; background: #d0341f; color: #fff; box-shadow: 0 6px 0 #8f1f12; font: 400 25px/1.05 var(--display); }
 .landscape .main { min-height: 52px; font-size: 21px; }
 .main:disabled { background: #9b8bc9; color: var(--ink); box-shadow: 0 6px 0 var(--grape-dark); }
@@ -61,6 +69,10 @@ button:disabled { cursor: default; }
   .portrait .place svg { width: 32px; height: 32px; }
   .portrait .places ~ .main { min-height: 48px; font-size: 22px; }
   .portrait .stage > .speech { padding: 6px 12px; font-size: 14px; }
+}
+@container (max-width: 350px) {
+  .portrait .places { gap: 3px; }
+  .portrait .place { min-width: 44px; border-width: 2px; font-size: 11.5px; }
 }
 
 .tag:has(small) { flex-direction: column; gap: 2px; padding: 0 10px; font-size: 16px; font-weight: 700; }

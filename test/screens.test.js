@@ -52,14 +52,41 @@ test('a name from a damaged save is cut to 14 letters', () => {
   assert.equal(state.name, 'W'.repeat(14));
 });
 
-test('the band shows four places and never the current one', () => {
+test('the band always shows the same five places and marks the open one', () => {
   for (const place of ['trattoria', 'orto', 'spesa', 'dispensa', 'collezione']) {
     for (const landscape of [false, true]) {
-      const places = placesOf(frame({ place, title: 'Luogo', coins: 3, scene: '', landscape }));
-      assert.equal(new Set(places).size, 4);
-      assert.ok(!places.includes(place));
-      assert.equal(places.includes('trattoria'), place !== 'trattoria');
+      const html = frame({ place, title: 'Luogo', coins: 3, scene: '', landscape });
+      assert.deepEqual(placesOf(html), ['trattoria', 'orto', 'spesa', 'dispensa', 'collezione']);
+      assert.deepEqual([...html.matchAll(/data-value="(\w+)" aria-current="page"/g)].map(([, open]) => open), [place]);
     }
+  }
+  for (const view of ['title', 'crea', 'armadio', 'servizio', 'cucina']) {
+    const state = stateWith({ view, name: 'Mara', orders: [orderOf({ spaghetti: 1 })], rec: 'spaghetti', oid: 1, qty: 1, step: 2, n: 1, bill: billOf() });
+    assert.deepEqual(placesOf(show(state)), []);
+  }
+});
+
+test('pressing the open place changes nothing, saves nothing and draws nothing', () => {
+  const openUi = { shop: 'fer', itemId: 'pentola', albumTab: 'clienti', albumPage: 1, message: 'Ciao', speaker: 'Bruna' };
+  for (const view of ['trattoria', 'orto', 'spesa', 'dispensa', 'collezione']) {
+    const state = stateWith({ view, name: 'Mara' });
+    const ui = { ...createUi(), ...openUi };
+    const before = structuredClone([state, ui]);
+    const calls = [];
+    const act = createAct({ state, ui, env, save: () => calls.push('save'), draw: () => calls.push('draw'), showTurns() {} });
+    act('go', view, 1000);
+    assert.deepEqual([state, ui], before);
+    assert.deepEqual(calls, []);
+    act('go', view === 'orto' ? 'spesa' : 'orto', 1001);
+    assert.notEqual(state.view, view);
+  }
+});
+
+test('the starting focus is never the house or the menu', () => {
+  for (const view of ['trattoria', 'orto', 'spesa', 'dispensa', 'collezione']) {
+    const { className, dataset } = controlAfterBox(controlsIn(show(stateWith({ view, name: 'Mara', orders: [orderOf({ spaghetti: 1 })] }))));
+    assert.notEqual(className, 'place');
+    assert.notEqual(dataset.action, 'home');
   }
 });
 

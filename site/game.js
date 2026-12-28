@@ -1,5 +1,6 @@
 import { TROPHIES } from './data.js';
 import { createDevice } from './device.js';
+import { isAside } from './frame.js';
 import { START, awardTrophies, fillOrders, isStepDone, leaveKitchen, lendCoins } from './rules.js';
 import { createStore } from './save.js';
 import * as album from './screens/album.js';
@@ -70,13 +71,14 @@ export const isTooSoon = (time, screenChangedAt) => time - screenChangedAt < SCR
 
 /**
  * Runs the actions of the player: nothing for 250 ms after a change of moment, then it saves and draws.
+ * The place already open in the menu does nothing.
  * While a finger is stirring only the turns are shown, unless the moment changes.
  */
 export function createAct({ state, ui, env, save, draw, showTurns }) {
   let screenChangedAt = -Infinity;
   return (action, value, time, { isKey = false, isStirring = false } = {}) => {
-    if (isTooSoon(time, screenChangedAt)) return;
     const { view } = state;
+    if (isTooSoon(time, screenChangedAt) || (action === 'go' && value === view)) return;
     const moment = momentOf(state, ui);
     perform(state, ui, env, action, value);
     const isNewMoment = momentOf(state, ui) !== moment;
@@ -91,10 +93,10 @@ const isControl = ({ action, value }) => ({ dataset }) => dataset.action === act
 
 /**
  * The enabled control that gets the focus when a box closes, a screen opens or the focused control goes away:
- * the opener of the box or the chosen object, else the big button, else the first customer, else the first of the scene. Never the house.
+ * the opener of the box or the chosen object, else the big button, else the first customer, else the first of the scene. Never the house or the menu.
  */
 export const controlAfterBox = (controls, opener = {}) => {
-  const candidates = controls.filter(({ dataset }) => dataset.action !== 'home');
+  const candidates = controls.filter((control) => !isAside(control));
   return candidates.find(isControl(opener))
     ?? candidates.find(({ className }) => className === 'main')
     ?? candidates.find(({ dataset }) => dataset.action === 'customer')
