@@ -21,6 +21,23 @@ test('right moves to the nearest object on the right', () => {
   assert.equal(nextFocus(0, targets, 'ArrowDown'), 4);
 });
 
+test('up and left from the big button reach the wide object beside it, and the house comes after', () => {
+  const house = { x: 217, y: 140, width: 46, height: 46 };
+  const object = { x: 450, y: 289, width: 395, height: 368 };
+  const lowObject = { x: 450, y: 362, width: 395, height: 285 };
+  [438, 447, 456].forEach((y) => [object, lowObject].forEach((target) => {
+    const targets = [house, target, { x: 897, y, width: 176, height: 52 }];
+    assert.equal(nextFocus(2, targets, 'ArrowUp'), 1);
+    assert.equal(nextFocus(2, targets, 'ArrowLeft'), 1);
+    assert.equal(nextFocus(1, targets, 'ArrowLeft'), 0);
+  }));
+});
+
+test('an object that sticks out only a little is not in that direction', () => {
+  const targets = [square(0, 100), { x: 100, y: 60, width: 50, height: 130 }];
+  assert.equal(nextFocus(0, targets, 'ArrowUp'), 0);
+});
+
 test('no object in that direction keeps the current one', () => {
   assert.equal(nextFocus(1, [square(0, 0), square(100, 0)], 'ArrowRight'), 1);
   assert.equal(nextFocus(1, [square(0, 0), square(100, 0)], 'ArrowUp'), 1);

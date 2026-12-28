@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { TAP_ANGLE, stirTool } from '../site/art/kitchen.js';
 import { RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
-import { controlAfterBox, createUi, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
+import { controlAfterBox, createAct, createUi, isTooSoon, momentOf, perform, renderScreen } from '../site/game.js';
 import { START, currentStep, isStepDone, startCooking } from '../site/rules.js';
 import { createState } from '../site/save.js';
-import { createStir, spoonShift } from '../site/screens/kitchen.js';
+import { createStir, followStir } from '../site/screens/kitchen.js';
 
 const env = { random: () => 0.4, month: () => 5, now: () => 0, start: START };
 const stateWith = (changes) => ({ ...createState(), ...changes });
@@ -352,10 +353,205 @@ test('a tap on a stirring step is not a drag, short drags add up', () => {
   assert.equal(counts.turns, 1);
 });
 
-test('the spoon starts where it is drawn and follows the finger', () => {
-  assert.deepEqual(spoonShift('sauce', 2, Math.PI / 2), [0, 0]);
-  const [x, y] = spoonShift('beat', 0, Math.PI);
-  assert.deepEqual([Math.round(x), Math.round(y)], [-116, 0]);
+test('trembling near the centre never counts as a turn', () => {
+  const { counts, stir } = countStirring();
+  stir.down(203, 110, STIR_BOX);
+  for (let index = 0; index < 20; index++) stir.move(index % 2 ? 203 : 197, index % 3 ? 112 : 108, STIR_BOX);
+  assert.equal(counts.turns, 0);
+  assert.equal(stir.up(), false);
+});
+
+test('crossing the centre slowly adds no turn', () => {
+  const { counts, stir } = countStirring();
+  stir.down(260, 110, STIR_BOX);
+  for (let x = 258; x >= 140; x -= 2) stir.move(x, 110, STIR_BOX);
+  assert.equal(counts.turns, 0);
+});
+
+test('a box that moves under a still finger adds no turn', () => {
+  const { counts, stir } = countStirring();
+  stir.down(...pointAt(0));
+  stir.move(260, 110, { x: 250, y: 0, width: 300, height: 200 });
+  stir.move(260, 110, STIR_BOX);
+  assert.equal(counts.turns, 0);
+  for (let angle = 0; angle < 1.8; angle += 0.1) stir.move(...pointAt(angle));
+  assert.equal(counts.turns, 1);
+});
+
+const STIRRING = Object.fromEntries(Object.entries(RECIPES).flatMap(([recipeId, { steps }]) => steps
+  .flatMap((step, index) => (step.stir ? [[step.scene, { recipeId, step: index }]] : []))));
+const stirringStep = (sceneId, changes = {}) => {
+  const { recipeId, step } = STIRRING[sceneId];
+  return cookingWith({ [recipeId]: 1 }, recipeId, { step, ...changes });
+};
+
+test('a redraw leaves the tool where it is, also after a drag and a tap', () => {
+  assert.deepEqual(Object.keys(STIRRING).sort(), ['beat', 'knead', 'sauce']);
+  Object.keys(STIRRING).forEach((sceneId) => {
+    const state = stirringStep(sceneId);
+    const ui = createUi();
+    assert.ok(show(state, ui).includes(stirTool(sceneId, 0)));
+    ui.toolAngle = 2.3;
+    perform(state, ui, env, 'tap', 'stir');
+    assert.equal(ui.toolAngle, 2.3);
+    assert.ok(show(state, ui).includes(stirTool(sceneId, 2.3)));
+    assert.ok(show(state, { ...ui, landscape: true }).includes(stirTool(sceneId, 2.3)));
+    perform(state, ui, env, 'tap', 'object');
+    assert.ok(show(state, ui).includes(stirTool(sceneId, 2.3 + TAP_ANGLE)));
+    finishStep(state, ui);
+    const finishedAt = ui.toolAngle;
+    perform(state, ui, env, 'tap', 'object');
+    assert.equal(ui.toolAngle, finishedAt);
+    perform(state, ui, env, 'next', '');
+    assert.equal(ui.toolAngle, 0);
+  });
+});
+
+test('leaving the kitchen puts the tool back', () => {
+  const ui = { ...createUi(), toolAngle: 2 };
+  perform(stirringStep('sauce'), ui, env, 'home', '');
+  assert.equal(ui.toolAngle, 0);
+});
+
+const numbersIn = (html) => (html.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+
+test('a small turn moves every tool, and the hands that knead, only a little', () => {
+  Object.keys(STIRRING).forEach((sceneId) => {
+    for (let angle = 0; angle < Math.PI * 2; angle += 0.05) {
+      const [before, after] = [angle, angle + 0.05].map((value) => numbersIn(stirTool(sceneId, value)));
+      assert.equal(after.length, before.length);
+      after.forEach((value, index) => assert.ok(Math.abs(value - before[index]) < 5, `${sceneId} at ${angle}`));
+    }
+  });
+});
+
+const listenerMap = () => {
+  const listeners = {};
+  return {
+    addEventListener: (type, listener) => { listeners[type] = listener; },
+    fire: (type, event) => listeners[type](event),
+  };
+};
+const followFinger = (context, sceneId = 'sauce') => {
+  const page = listenerMap();
+  const previousDocument = globalThis.document;
+  globalThis.document = page;
+  context.after(() => { globalThis.document = previousDocument; });
+  const tool = { outerHTML: '' };
+  const hit = { getBoundingClientRect: () => STIR_BOX };
+  const area = { dataset: { scene: sceneId } };
+  const found = { '[data-stir] [data-hit]': hit, '[data-stir]': area, '[data-spoon]': tool };
+  const app = { ...listenerMap(), querySelector: (selector) => found[selector] };
+  const ui = createUi();
+  const times = [];
+  const wasStirring = followStir(app, ui, (time) => times.push(time));
+  const eventAt = (angle, changes) => {
+    const [clientX, clientY] = pointAt(angle);
+    return { pointerId: 1, isPrimary: true, button: 0, buttons: 1, timeStamp: 0, clientX, clientY, target: { closest: () => area }, ...changes };
+  };
+  return {
+    ui, tool, times, wasStirring,
+    down: (angle, changes) => app.fire('pointerdown', eventAt(angle, changes)),
+    move: (angle, changes) => page.fire('pointermove', eventAt(angle, changes)),
+    lift: (changes) => page.fire('pointerup', eventAt(0, changes)),
+    cancel: (changes) => page.fire('pointercancel', eventAt(0, changes)),
+  };
+};
+const isNear = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.001, `${actual} is not ${expected}`);
+const SECOND_FINGER = { pointerId: 2, isPrimary: false };
+
+test('the tool turns as much as the finger, from where it is', (context) => {
+  const finger = followFinger(context);
+  finger.ui.toolAngle = 1;
+  finger.down(0);
+  assert.equal(finger.ui.toolAngle, 1);
+  const angleOf = (angle) => Math.atan2(Math.sin(angle) * 40, Math.cos(angle) * 60);
+  finger.move(0.4);
+  isNear(finger.ui.toolAngle, 1 + angleOf(0.4));
+  assert.equal(finger.tool.outerHTML, stirTool('sauce', finger.ui.toolAngle));
+  finger.move(-0.3);
+  isNear(finger.ui.toolAngle, 1 - angleOf(0.3));
+});
+
+test('a drag is not a click, the plain tap after it is', (context) => {
+  const finger = followFinger(context);
+  finger.down(0);
+  [0.5, 1, 1.5, 2].forEach((angle) => finger.move(angle, { timeStamp: angle * 100 }));
+  finger.lift();
+  assert.equal(finger.wasStirring(), true);
+  assert.deepEqual(finger.times, [200]);
+  finger.down(0);
+  finger.lift();
+  assert.equal(finger.wasStirring(), false);
+});
+
+test('a cancelled finger and one lifted outside the window stop the stirring', (context) => {
+  const finger = followFinger(context);
+  const stops = [() => finger.cancel(), () => finger.move(0.5, { buttons: 0 })];
+  stops.forEach((stop) => {
+    finger.down(0);
+    finger.move(0.5);
+    stop();
+    const { toolAngle } = finger.ui;
+    finger.move(3);
+    assert.equal(finger.ui.toolAngle, toolAngle);
+  });
+});
+
+test('a second finger does not take over the stirring', (context) => {
+  const finger = followFinger(context);
+  finger.down(0);
+  finger.move(0.5);
+  finger.down(3, SECOND_FINGER);
+  const { toolAngle } = finger.ui;
+  finger.move(2, SECOND_FINGER);
+  finger.lift(SECOND_FINGER);
+  assert.equal(finger.ui.toolAngle, toolAngle);
+  [1, 1.5, 2].forEach((angle) => finger.move(angle));
+  assert.equal(finger.times.length, 1);
+  finger.lift();
+  assert.equal(finger.wasStirring(), true);
+});
+
+test('a new first finger stirs even when the last one was never lifted', (context) => {
+  const finger = followFinger(context);
+  finger.down(0);
+  finger.down(0, { pointerId: 5 });
+  finger.move(0.5, { pointerId: 5 });
+  assert.ok(finger.ui.toolAngle > 0);
+});
+
+const actingOn = (state) => {
+  const calls = [];
+  const ui = createUi();
+  const log = (name) => () => calls.push(name);
+  return { ui, calls, act: createAct({ state, ui, env, save: log('save'), draw: log('draw'), showTurns: log('turns') }) };
+};
+
+test('nothing counts for 250 ms after a step is finished or changed', () => {
+  const state = cookingWith({ spaghetti: 1 }, 'spaghetti');
+  const { act, calls } = actingOn(state);
+  const { count } = currentStep(state);
+  for (let taps = 1; taps <= count; taps++) act('tap', 'object', 1000);
+  assert.equal(isStepDone(state), true);
+  assert.equal(calls.length, count * 2);
+  act('next', '', 1249);
+  assert.deepEqual([state.step, calls.length], [0, count * 2]);
+  act('next', '', 1250);
+  assert.equal(state.step, 1);
+  act('tap', 'object', 1499);
+  assert.equal(state.n, 0);
+  act('tap', 'object', 1500);
+  act('tap', 'object', 1501);
+  assert.equal(state.n, 2);
+});
+
+test('while stirring only the turns are shown, until the step is finished', () => {
+  const state = stirringStep('sauce');
+  const { act, calls } = actingOn(state);
+  const { count } = currentStep(state);
+  for (let turns = 1; turns <= count; turns++) act('tap', 'stir', turns, { isStirring: true });
+  assert.deepEqual(calls.filter((name) => name !== 'save'), [...Array(count - 1).fill('turns'), 'draw']);
 });
 
 test('the finished dish says when the table still waits, and goes back to the same customer', () => {

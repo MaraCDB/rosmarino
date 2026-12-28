@@ -38,7 +38,7 @@ const screenOf = (view) => SCREENS[view] ?? emptyPlace;
 const goTo = (state, ui, view) => {
   if (state.view === 'cucina') leaveKitchen(state);
   state.view = view;
-  Object.assign(ui, { panel: null, itemId: null });
+  Object.assign(ui, { panel: null, itemId: null, toolAngle: 0 });
 };
 
 const sharedActions = {
@@ -51,7 +51,7 @@ const sharedActions = {
 
 /** What the screens remember while the page is open; never saved. */
 export const createUi = () => ({
-  landscape: false, short: false, message: '', speaker: '', panel: null, orderId: null, shop: 'ali', itemId: null, albumTab: null, albumPage: 0, lookPart: 'skin',
+  landscape: false, short: false, message: '', speaker: '', panel: null, orderId: null, shop: 'ali', itemId: null, albumTab: null, albumPage: 0, lookPart: 'skin', toolAngle: 0,
 });
 
 /** The HTML of the current screen; it changes neither the game nor the interface. */
@@ -77,6 +77,25 @@ export const momentOf = (state, { panel }) => [state.view, panel, state.step, is
 
 /** True right after a change of moment, when a second quick tap must not count. */
 export const isTooSoon = (time, screenChangedAt) => time - screenChangedAt < SCREEN_CHANGE_PAUSE;
+
+/**
+ * Runs the actions of the player: nothing for 250 ms after a change of moment, then it saves and draws.
+ * While a finger is stirring only the turns are shown, unless the moment changes.
+ */
+export function createAct({ state, ui, env, save, draw, showTurns }) {
+  let screenChangedAt = -Infinity;
+  return (action, value, time, { isKey = false, isStirring = false } = {}) => {
+    if (isTooSoon(time, screenChangedAt)) return;
+    const { view } = state;
+    const moment = momentOf(state, ui);
+    perform(state, ui, env, action, value);
+    const isNewMoment = momentOf(state, ui) !== moment;
+    if (isNewMoment) screenChangedAt = time;
+    save();
+    if (isStirring && !isNewMoment) showTurns();
+    else draw({ action, value }, view, isKey);
+  };
+}
 
 const isControl = ({ action, value }) => ({ dataset }) => dataset.action === action && dataset.value === value;
 
@@ -109,7 +128,6 @@ export function startGame() {
   const state = store.load();
   const ui = createUi();
   const env = { random: Math.random, month: () => new Date().getMonth(), now: Date.now, start: START };
-  let screenChangedAt = -Infinity;
   let opener;
   state.name = character.cleanName(state.name);
 
@@ -140,18 +158,8 @@ export function startGame() {
     const spoken = app.querySelector('.speech')?.textContent ?? '';
     if (announcer.textContent !== spoken) announcer.textContent = spoken;
   };
-  const act = (action, value, time, { isKey = false, isStirring = false } = {}) => {
-    if (isTooSoon(time, screenChangedAt)) return;
-    const { view } = state;
-    const moment = momentOf(state, ui);
-    perform(state, ui, env, action, value);
-    const isNewMoment = momentOf(state, ui) !== moment;
-    if (isNewMoment) screenChangedAt = time;
-    store.save(state);
-    if (isStirring && !isNewMoment) kitchen.showTurns(app, state);
-    else draw({ action, value }, view, isKey);
-  };
-  const wasStirring = kitchen.followStir(app, (time) => act('tap', 'object', time, { isStirring: true }));
+  const act = createAct({ state, ui, env, save: () => store.save(state), draw, showTurns: () => kitchen.showTurns(app, state) });
+  const wasStirring = kitchen.followStir(app, ui, (time) => act('tap', 'stir', time, { isStirring: true }));
 
   app.addEventListener('click', ({ target, timeStamp, detail }) => {
     const isKey = detail === 0;

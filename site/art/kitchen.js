@@ -32,8 +32,8 @@ const board = (content = '') => shadow(0, 146, 172, 9) + box(-174, -36, 348, 182
 const plate = (content, color = '#fff', shade = '#dfe4f1') => shadow(0, 118, 140, 14) + oval(0, 58, 170, 66, color) + oval(0, 52, 122, 42, shade, line(2.5, '#b8c0d8')) + content;
 
 const knife = (x, y, angle = 52, scale = 0.8) => at(x, y, path('M-11-120H11V-10Q-11-22-11-54Z', '#e6ebf5', line(4.5)) + stroke('M4-106V-34', 4, '#fff') + box(-14, -184, 28, 68, 11, '#7a4a2b') + flat(0, -164, 3.5, 3.5, '#ffd9a0') + flat(0, -136, 3.5, 3.5, '#ffd9a0'), scale, angle);
-const spoon = (x, y, angle) => at(x, y, `<g data-spoon="">${at(0, 0, rope('M0-6V-128', 9, '#d98f52', 4) + oval(0, 0, 19, 13, '#d98f52', line(4)) + flat(0, 1, 11, 6, '#a55f30'), 1, angle)}</g>`);
-const whisk = (x, y, angle) => at(x, y, `<g data-spoon="">${at(0, 0, stroke('M0-62Q-30-22 0 0Q30-22 0-62M0-62Q-12-22 0 0Q12-22 0-62', 9) + stroke('M0-62Q-30-22 0 0Q30-22 0-62M0-62Q-12-22 0 0Q12-22 0-62', 3.5, '#e6ebf5') + rope('M0-64V-128', 13, '#ef4f3c', 4) + stroke('M-3-76V-112', 3.5, '#ffb3a6'), 1, angle)}</g>`);
+const spoon = (x, y, angle) => at(x, y, rope('M0-6V-128', 9, '#d98f52', 4) + oval(0, 0, 19, 13, '#d98f52', line(4)) + flat(0, 1, 11, 6, '#a55f30'), 1, angle);
+const whisk = (x, y, angle) => at(x, y, stroke('M0-62Q-30-22 0 0Q30-22 0-62M0-62Q-12-22 0 0Q12-22 0-62', 9) + stroke('M0-62Q-30-22 0 0Q30-22 0-62M0-62Q-12-22 0 0Q12-22 0-62', 3.5, '#e6ebf5') + rope('M0-64V-128', 13, '#ef4f3c', 4) + stroke('M-3-76V-112', 3.5, '#ffb3a6'), 1, angle);
 const rollingPin = (x, y, angle = 0, scale = 1) => at(x, y, box(-140, -8, 280, 16, 8, '#c9793f', line(4.5)) + box(-96, -20, 192, 40, 14, '#f0ad68') + stroke('M-76-8H40', 6, '#ffd9a0'), scale, angle);
 const HAND = '#f2b98a';
 const hand = (x, y, side) => at(x, y, `<g transform="scale(${side} 1)">${rope('M18 24Q70 90 84 420', 34, HAND) + path('M-30 4Q-36-16-20-22Q-12-34 2-27Q16-34 25-20Q40-14 37 8Q34 36 4 36Q-24 34-30 4Z', HAND) + stroke('M-14-20Q-18-8-13 0M5-25Q2-10 6 0M22-18Q21-8 23 2', 4) + flat(34, 24, 9, 15, HAND) + stroke('M-30 6Q-46 0-42-14Q-34-22-24-8', 5) + flatPath('M-28 6Q-42 0-39-12Q-34-17-24-6Z', HAND)}</g>`);
@@ -64,6 +64,13 @@ const oilPool = (rx, ry) => ingredient('olio', flat(0, 18, rx, ry, '#f2c230') + 
 const pouringSalt = (x, y, bottom) => prop('sale', x, y, 2.2, 130) + ingredient('sale', range(9).map((index) => at(x + 14 + (index * 13) % 26, y + 44 + ((bottom - y - 44) * index) / 9, box(-3.5, -3.5, 7, 7, 1.5, '#fff', line(2.5)), 1, index * 25)).join(''));
 const bubbles = (places) => places.map(([x, y, size = 8]) => oval(x, y, size, size * 0.75, '#e2f6ff', line(3, '#4d9fc4'))).join('');
 const FLOUR_DUST = flat(0, 50, 150, 62, '#fff', 0.55) + flat(-120, 0, 26, 10, '#fff', 0.6) + flat(128, 100, 24, 10, '#fff', 0.6);
+const fallingFlour = ingredient('farina', flatPath('M20-26L54-20Q48 14 56 58H-22Q14 20 20-26Z', '#fff', 0.85) + flatPath('M28-22L40-20Q34 18 24 56H4Q26 20 28-22Z', '#dfe3f0')
+  + [[-20, 56, 22, 13], [12, 62, 26, 14], [46, 57, 24, 14]].map(([x, y, rx, ry]) => flat(x, y, rx, ry, '#fff', 0.9)).join('')
+  + [[60, -4, 3], [64, 18, 4], [70, 36, 3], [58, 32, 3], [8, 2, 3], [-6, 20, 4], [-20, 32, 3], [2, 26, 3], [-34, 44, 3], [82, 50, 4]].map(([x, y, size]) => flat(x, y, size, size, '#fff')).join(''));
+const spaghettiBundle = (x, y, color, edge) => ingredient('spaghetti', at(x, y, [[INK, 10], [color, 5.5]].map(([shade, width]) => range(9).map((index) => stroke(`M${(index - 4) * 5.5} ${-58 + (index * 5) % 9}V${58 - (index * 7) % 9}`, width, shade === INK || index % 2 ? shade : edge)).join('')).join('') + box(-29, -10, 58, 20, 5, '#ef4f3c') + stroke('M-20-3H10', 3.5, '#ff9a86'), 1, 20));
+const mozzarella = (x, y) => ingredient('mozzarella', at(x, y, oval(0, 26, 64, 13, '#a9cdfb') + oval(-20, -4, 35, 33, '#fffdf6') + flatPath('M-49 6Q-40 27-18 26Q4 25 11 4Q-2 17-20 17Q-38 17-49 6Z', '#dfe3f0') + flat(-32, -20, 9, 5, '#fff') + [18, 36].map((left) => at(left, 10, oval(0, 0, 13, 23, '#dfe3f0') + oval(4, 0, 12, 22, '#fffdf6'), 1, 18)).join('')));
+const yeastPacket = (x, y, scale = 1) => ingredient('lievito', at(x, y, path('M-36-44L-27-39L-18-44L-9-39L0-44L9-39L18-44L27-39L36-44V44L27 39L18 44L9 39L0 44L-9 39L-18 44L-27 39L-36 44Z', '#ffb347') + stroke('M-28-30H28M-28 31H28', 3, '#d98a1d')
+  + box(-36, -22, 72, 22, 0, '#fff') + stroke('M-30-17V-5H-24M-19-17V-5M-8-17H-14V-5H-8M-14-11H-9M-4-17L0-5L4-17M8-17V-5M12-17H20M16-17V-5M28-17a4 6 0 1 0 .1 0', 3) + [[-14, 14, 6], [0, 10, 7], [13, 15, 6], [-3, 21, 5], [8, 24, 4], [-13, 24, 4]].map(([dx, dy, size]) => oval(dx, dy, size, size * 0.8, '#f6dcc0', line(2.5, '#a55f30'))).join(''), scale));
 const DOUGH = { tagliatelle: ['#ffe08a', '#e8b84a'], pizza: ['#fff0d2', '#e3c696'], crostata: ['#f8d28c', '#dba251'], biscotti: ['#f8d28c', '#dba251'] };
 
 const jug = (x, y, level, angle, scale = 1) => at(x, y, path('M-34-52H26L42-60L32-38V44Q32 54 22 54H-24Q-34 54-34 44Z', '#eaf7ff') + clipped('<path d="M-34-52H32V44Q32 54 22 54H-24Q-34 54-34 44Z"/>', at(0, 54 - level, box(-150, 0, 300, 300, 0, '#7fd0f5', ''), 1, -angle)) + path('M-34-52H26L42-60L32-38V44Q32 54 22 54H-24Q-34 54-34 44Z', 'none') + stroke('M-34-28Q-66-26-62 4Q-58 26-34 24', 9) + stroke('M-20-34V30', 5, '#fff'), scale, angle);
@@ -95,7 +102,7 @@ const boilScene = ({ recipe, taps }) => {
     const lean = (index - 7) * 13;
     return stroke(`M${lean * 0.35}-22L${lean}-136`, 9.5, INK);
   }).join('') + range(15).map((index) => stroke(`M${(index - 7) * 4.55}-22L${(index - 7) * 13}-136`, 6, index % 2 ? color : edge)).join(''));
-  return hob(true) + (taps < 2 ? prop('spaghetti', -122, -104, 2.3) : '') + (taps === 0 ? prop('sale', 122, -104, 2.1) : '')
+  return hob(true) + (taps < 2 ? spaghettiBundle(-122, -106, color, edge) : '') + (taps === 0 ? prop('sale', 122, -104, 2.1) : '')
     + pot(water(-24, 112, 28) + HOT, taps === 2 ? standing + bubbles([[-48, -14, 9], [-14, -8, 8], [24, -8, 9], [54, -16, 8]]) : '') + (taps === 1 ? pouringSalt(24, -116, -24) : '') + (taps === 0 ? steam(0, -66, 1) : steam(taps === 1 ? -44 : -92, -62, 0.7) + (taps === 2 ? steam(92, -62, 0.7) : ''));
 };
 
@@ -133,24 +140,29 @@ const cutZucchiniScene = ({ taps, total }) => {
     + (taps === total ? knife(14, 22, 74, 0.85) : knife(right + 2, 24, 26 - 18 * (1 - taps / total), 0.85));
 };
 
-/** Where the tool of each stirring scene turns, in the units of the scene: centre and radii of its ellipse. */
-export const STIR_ORBITS = {
-  sauce: { center: [0, 16], radius: [62, 22] },
-  beat: { center: [0, 6], radius: [58, 18] },
-  knead: { center: [0, 30], radius: [14, 7] },
-};
-const stirPoint = (sceneId, turn) => {
-  const { center: [x, y], radius: [across, down] } = STIR_ORBITS[sceneId];
-  return [Math.round(x + Math.cos(turn) * across), Math.round(y + Math.sin(turn) * down)];
+/** The point around which one turns in each stirring scene, in the units of the scene. */
+export const STIR_CENTERS = { sauce: [0, 16], beat: [0, 6], knead: [0, 30] };
+const tenth = (value) => Math.round(value * 10) / 10;
+const orbiting = (tool, [x, y], across, down, tilt) => (angle) => tool(tenth(x + Math.cos(angle) * across), tenth(y + Math.sin(angle) * down), tenth(tilt + Math.cos(angle) * 14));
+const kneadingHand = (push, side) => hand(side * tenth(108 - push * 56), tenth(84 - push * 62), side);
+const STIR_TOOLS = {
+  sauce: orbiting(spoon, STIR_CENTERS.sauce, 62, 22, 28),
+  beat: orbiting(whisk, STIR_CENTERS.beat, 58, 18, 26),
+  knead: (angle) => kneadingHand(Math.max(0, -Math.sin(angle)), -1) + kneadingHand(Math.max(0, Math.sin(angle)), 1),
 };
 
-const sauceScene = ({ taps, total }) => {
+/** How much a tap turns the tool of a stirring scene, in radians. */
+export const TAP_ANGLE = Math.PI / 4;
+
+/** The tool of a stirring scene, or the hands that knead, turned by `angle` radians. */
+export const stirTool = (sceneId, angle) => `<g data-spoon="">${STIR_TOOLS[sceneId](angle)}</g>`;
+
+const sauceScene = ({ taps, total, toolAngle }) => {
   const progress = taps / total;
-  const turn = (taps * Math.PI) / 4;
   const color = mix('#ff8a70', '#d6301f', progress);
   return hob(true) + pan(ingredient('sauce', flat(0, 16, 116, 42, color) + at(0, 16, `<g transform="scale(1 .38) rotate(${taps * 45})">${stroke('M-84 0A84 84 0 0 1 0-84M50 0A50 50 0 0 1 0 50', 11, mix(color, '#ffffff', 0.4))}</g>`))
     + cubes(Math.round(18 * (1 - progress)), 0, 14, 100, 34, 2.4) + (progress > 0.4 ? ingredient('sauce', scattered(Math.round(progress * 9), 0, 16, 96, 32, 3).map(([left, top]) => oval(left, top, 8, 6, '#ff7a62', line(3, '#a3200f'))).join('')) : ''))
-    + spoon(...stirPoint('sauce', turn), Math.round(28 + Math.cos(turn) * 14)) + (progress > 0.4 ? steam(-70, -46, 0.5 + progress * 0.4) : '');
+    + stirTool('sauce', toolAngle) + (progress > 0.4 ? steam(-70, -46, 0.5 + progress * 0.4) : '');
 };
 
 const mixedPasta = (count = 6) => ingredient('sauce', scattered(count, 0, -14, 96, 36, 1).map(([x, y, angle]) => at(x, y, path('M-24 0Q-16-14 0-10Q18-14 24 2Q10 14-4 8Q-18 14-24 0Z', '#e5402c', line(3)) + flat(-7, -3, 6, 2.5, '#ff9a86'), 1, angle)).join(''));
@@ -206,15 +218,14 @@ const zucchiniPanScene = ({ taps }) => hob(taps > 0) + (taps === 0 ? prop('olio'
   + (taps < 2 ? shadow(-84, -58, 66, 8) + oval(-84, -76, 74, 24, '#fff', line(4.5)) + rounds([[-122, -80], [-84, -70], [-46, -80], [-104, -92], [-64, -92], [-84, -104]], 2.5) : '')
   + pan(taps ? oilPool(taps === 1 ? 66 : 110, taps === 1 ? 22 : 40) : '', taps === 2 ? panZucchini(true) : '') + (taps === 1 ? pouringOil(76, -98, 18) : '') + (taps === 2 ? steam(0, -52, 1.1) : '');
 
-const beatScene = ({ taps, total }) => {
+const beatScene = ({ taps, total, toolAngle }) => {
   const progress = taps / total;
-  const turn = (taps * Math.PI) / 4;
   const color = mix('#fff6da', '#ffcf45', Math.min(1, progress * 1.15));
   const yolk = (x, y) => oval(x, y, 30 - progress * 16, 17 - progress * 9, '#ffb01f', line(4)) + flat(x - 9, y - 6, 7, 3, '#ffe9a0');
   const swirl = at(0, -14, `<g transform="scale(1 .34) rotate(${taps * 45})">${stroke('M-100 0A100 100 0 0 1 0-100M100 0A100 100 0 0 1 0 100M-58 0A58 58 0 0 0 0 58', 12, taps < 4 ? '#ffb92e' : '#ffe58a')}</g>`);
   const foam = scattered(taps * 2, 0, -14, 108, 32, 5).map(([x, y]) => oval(x, y, 7, 5, '#fff6cf', line(2.5, '#d99a12'))).join('');
   return prop('uova', -118, -92, 2) + prop('sale', 124, -98, 1.9) + at(0, 14, bowl(ingredient('uova', flat(0, -12, 130, 41, color) + (taps ? swirl : '') + foam + (progress < 0.75 ? yolk(-52, -12) + yolk(50, -20) + yolk(4, 6) : '')), '#ff8fb1', '#ffd0dd', '#d8577f'))
-    + whisk(...stirPoint('beat', turn), Math.round(26 + Math.cos(turn) * 14));
+    + stirTool('beat', toolAngle);
 };
 
 const omeletScene = ({ recipe, taps }) => {
@@ -235,11 +246,11 @@ const flourScene = ({ recipe, taps }) => {
   const egg = ingredient('uova', flat(0, 34, 60, 20, '#fffbe8') + stroke('M-58 34A60 20 0 0 0 58 34', 3, '#d9c98f') + oval(2, 26, 29, 19, '#ffb01f') + flat(-7, 19, 8, 4, '#ffe9a0')) + ingredient('uova', [[-120, -14, -24], [128, -8, 30]].map(([x, y, angle]) => at(x, y, path('M-26-4L-15 6L-6-5L4 7L14-4L26-2Q28 30 0 30T-26-4Z', '#f6cfa2'), 1, angle)).join(''));
   const yeast = ingredient('lievito', flat(0, 33, 60, 21, '#d9a878') + scattered(11, 0, 31, 50, 15).map(([x, y], index) => oval(x, y, 7 + (index % 3) * 2, 5 + (index % 3), '#f6dcc0', line(2.5, '#a55f30'))).join(''));
   const loose = ingredient('farina', path('M-72 70Q-46 20-4 14Q44 20 72 70Q30 88 0 88T-72 70Z', '#fff') + stroke('M-26 44Q-10 30 6 32', 5, '#dfe3f0'));
-  const sack = taps ? prop('farina', -112, -98, 2.2) : prop('farina', -22, -62, 3, 122) + ingredient('farina', stroke('M40-28Q32 0 14 34', 40) + stroke('M40-28Q32 0 14 40', 30, '#fff'));
-  return (taps ? sack : '') + (taps < 2 ? prop(isPizza ? 'lievito' : 'uova', taps ? 80 : 118, -88, 2.1) : '') + board(FLOUR_DUST + (taps ? mound : loose) + (taps === 2 ? (isPizza ? yeast : egg) : '')) + (taps ? '' : sack);
+  const sack = taps ? prop('farina', -112, -98, 2.2) : prop('farina', -22, -62, 3, 122) + fallingFlour;
+  return (taps ? sack : '') + (taps < 2 ? (isPizza ? yeastPacket(taps ? 80 : 118, -88) : prop('uova', taps ? 80 : 118, -88, 2.1)) : '') + board(FLOUR_DUST + (taps ? mound : loose) + (taps === 2 ? (isPizza ? yeast : egg) : '')) + (taps ? '' : sack);
 };
 
-const kneadScene = ({ recipe, taps, total }) => {
+const kneadScene = ({ recipe, taps, total, toolAngle }) => {
   const progress = taps / total;
   const [color, shade] = DOUGH[recipe];
   const lean = taps === total ? 0 : taps % 2 ? 1 : -1;
@@ -250,9 +261,8 @@ const kneadScene = ({ recipe, taps, total }) => {
   const isShort = recipe === 'crostata' || recipe === 'biscotti';
   const lumps = scattered(total - taps, 0, 40, 88, 36).map(([x, y, angle], index) => (index % 2 ? ingredient('farina', flat(x, y, 21, 11, '#fff')) : isShort ? butterKnob(x, y, 0.55) : ingredient(recipe === 'pizza' ? 'lievito' : 'uova', at(x, y, flat(0, 0, 22, 11, recipe === 'pizza' ? '#d9a878' : '#ffb01f'), 1, angle)))).join('');
   const smooth = progress > 0.5 ? stroke(`M-62 ${top + 34}Q-34 ${top + 14} 4 ${top + 14}`, 9, '#fff') : stroke('M-60 66Q-34 52-20 64M24 78Q44 64 70 74', 5, shade);
-  const props = isShort ? prop('zucchero', -30, -96, 1.8) + prop('burro', 54, -92, 1.8) + prop('uova', 134, -92, 1.7) : prop('farina', 118, -96, 2.1) + (recipe === 'pizza' ? prop('lievito', 34, -90, 1.8) : '');
-  const hands = taps === 0 ? hand(-112, 96, -1) + hand(112, 96, 1) : taps === total ? hand(-124, 74, -1) + hand(124, 74, 1) : lean > 0 ? hand(-104, 74, -1) + hand(52, 22, 1) : hand(-52, 22, -1) + hand(104, 74, 1);
-  return props + board(FLOUR_DUST + ingredient('farina', path(outline, color) + clipped(`<path d="${outline}"/>`, flatPath(`M${left} 70Q0 118 ${right} 70V130H${left}Z`, shade)) + smooth + path(outline, 'none')) + (taps < total ? lumps : '')) + `<g data-spoon="">${hands}</g>`;
+  const props = isShort ? prop('zucchero', -30, -96, 1.8) + prop('burro', 54, -92, 1.8) + prop('uova', 134, -92, 1.7) : prop('farina', 118, -96, 2.1) + (recipe === 'pizza' ? yeastPacket(34, -90, 0.85) : '');
+  return props + board(FLOUR_DUST + ingredient('farina', path(outline, color) + clipped(`<path d="${outline}"/>`, flatPath(`M${left} 70Q0 118 ${right} 70V130H${left}Z`, shade)) + smooth + path(outline, 'none')) + (taps < total ? lumps : '')) + stirTool('knead', toolAngle);
 };
 
 const CUT_OUTS = [['star', -96, 22], ['heart', -32, 14], ['round', 32, 22], ['star', 98, 18], ['heart', -92, 78], ['round', -28, 82], ['star', 34, 80], ['heart', 96, 74]];
@@ -337,7 +347,7 @@ const stretchScene = ({ taps, total }) => {
 
 const toppingScene = ({ taps }) => {
   const sauceBowl = at(-104, -86, bowl(ingredient('sauce', flat(0, -12, 130, 41, '#e5402c') + stroke('M-80-14Q-40-34 10-30', 9, '#ff9a86'))), 0.42);
-  return (taps < 1 ? sauceBowl : '') + (taps < 2 ? prop('mozzarella', 10, -84, 2) : '') + (taps < 3 ? prop('basilico', 112, -86, 2.1) : '')
+  return (taps < 1 ? sauceBowl : '') + (taps < 2 ? mozzarella(10, -84) : '') + (taps < 3 ? prop('basilico', 112, -86, 2.1) : '')
     + board(FLOUR_DUST + pizzaBase('#fff0d2', '#e3c696') + (taps ? pizzaSauce : ingredient('farina', scattered(11, 0, 48, 100, 40).map(([x, y]) => flat(x, y, 11, 6, '#e3c696')).join(''))) + (taps > 1 ? pizzaCheese(false) : '') + (taps > 2 ? pizzaLeaves : ''));
 };
 
@@ -359,9 +369,9 @@ const LAYOUTS = {
   landscape: { counterTop: 122, nonna: [166, 66, 0.84], stage: STAGES.landscape, decor: () => cityWindow(262, 10, 142, 84), onCounter: () => shadow(60, 230, 32, 7) + herbPot(60, 230, 1.5) + shadow(124, 252, 26, 6) + at(124, 252, jar(0, 0, '#ffc629'), 1.5) },
 };
 
-/** A step of a recipe on the kitchen counter, with Nonna Regina behind it. taps goes from 0 to total and every tap changes the drawing. Where one stirs, the tool is inside a data-spoon group whose origin is the point that touches the food; when kneading, the group holds both hands and its origin is the centre of the scene. */
-export const kitchenScene = (sceneId, { recipe, taps, total, landscape = false }) => {
+/** A step of a recipe on the kitchen counter, with Nonna Regina behind it. taps goes from 0 to total and every tap changes the drawing. Where one stirs, the tool or the hands are inside a data-spoon group, turned by toolAngle. */
+export const kitchenScene = (sceneId, { recipe, taps, total, toolAngle = taps * TAP_ANGLE, landscape = false }) => {
   const { counterTop, nonna: [x, y, scale], stage: [stageX, stageY, stageScale], decor, onCounter } = LAYOUTS[landscape ? 'landscape' : 'portrait'];
   return scene(landscape, backdrop(counterTop) + decor() + at(x, y, `<g class="breathe">${reginaFigure(taps === total ? 'happy' : 'calm')}</g>`, scale) + worktop(counterTop) + onCounter()
-    + at(stageX, stageY, SCENES[sceneId]({ recipe, taps, total }), stageScale));
+    + at(stageX, stageY, SCENES[sceneId]({ recipe, taps, total, toolAngle }), stageScale));
 };

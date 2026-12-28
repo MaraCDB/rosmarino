@@ -31,20 +31,25 @@ export function writeFrame(storage, frame) {
 export const readShape = (width, height) => ({ landscape: width > height, short: height <= SHORT_HEIGHT });
 
 const centerOf = ({ x, y, width, height }) => [x + width / 2, y + height / 2];
+const halfAlong = ({ width, height }, [stepX, stepY]) => Math.abs(width * stepX + height * stepY) / 2;
 
 /**
  * The index in `targets` of the nearest rectangle in the direction of an arrow key.
  * `current` is an index too: it stays when nothing lies that way. From -1 the first target is taken.
+ * A target lies that way when its center does, or when it sticks out that way by at least the size of the current one.
  */
 export function nextFocus(current, targets, key) {
   if (!targets[current]) return targets.length ? 0 : -1;
   const [stepX, stepY] = DIRECTIONS[key];
   const [startX, startY] = centerOf(targets[current]);
+  const startHalf = halfAlong(targets[current], DIRECTIONS[key]);
   let nearest = current;
   let shortest = Infinity;
   targets.forEach((target, index) => {
     const [x, y] = centerOf(target);
-    const along = (x - startX) * stepX + (y - startY) * stepY;
+    const ahead = (x - startX) * stepX + (y - startY) * stepY;
+    const overhang = ahead + halfAlong(target, DIRECTIONS[key]) - startHalf;
+    const along = overhang >= startHalf * 2 ? Math.max(ahead, overhang) : ahead;
     const distance = along + Math.abs((x - startX) * stepY + (y - startY) * stepX) * SIDE_WEIGHT;
     if (along >= NEAREST_STEP && distance < shortest) [nearest, shortest] = [index, distance];
   });
