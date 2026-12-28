@@ -47,7 +47,7 @@ const missingTile = (state, entry) => {
 };
 
 const ticketDish = (state, order, { recipeId, qty, isDone, missing }) => `<section class="order${isDone ? ' done' : ''}">${dishIcon(recipeId)}<h3>${portions(recipeId, qty)}</h3>
-${isDone ? '<b>Già pronto</b>' : `<button class="choice" ${actionAttributes('cook', `${order.id}:${recipeId}`)}${missing.length ? ' disabled' : ''}>Cucina</button>`}
+${isDone ? '<b>Già pronto</b>' : `<button class="choice" ${actionAttributes('cook', `${order.id}:${recipeId}`)} aria-label="Cucina: ${RECIPES[recipeId].name}"${missing.length ? ' disabled' : ''}>Cucina</button>`}
 ${missing.length ? `<p>Ti manca:</p><div class="needs">${missing.map((entry) => missingTile(state, entry)).join('')}</div>` : ''}</section>`;
 
 const ticket = (state, order) => panel({
@@ -85,8 +85,8 @@ const seatedOrder = (state, order) => ({
   customer: order.c, orderId: order.id, items: Object.entries(order.items), done: order.done, ready: canFinishOrder(state, order),
 });
 
-const room = (state, { landscape }, served) => diningRoom({
-  landscape,
+const room = (state, { landscape, short }, served) => diningRoom({
+  landscape: landscape || short,
   playerLook: state.look,
   stains: state.stains,
   seats: SEATS.map((seat) => {
@@ -141,6 +141,7 @@ export const actions = {
     ui.panel = 'regina';
   },
   closeBill(state, ui) {
+    if (!state.bill) return;
     const { c } = state.bill;
     Object.assign(state, { view: 'trattoria', bill: null });
     Object.assign(ui, { orderId: null, panel: null, speaker: 'Nonna Regina', message: `${capitalize(withArticle(c))} saluta: arrivederci!` });

@@ -12,6 +12,7 @@ const BEFORE_GAME = ['title', 'crea'];
 const NAMING = ['crea', 'armadio'];
 const WITHOUT_NEW_CUSTOMERS = [...BEFORE_GAME, 'servizio'];
 const WITHOUT_LOANS = [...BEFORE_GAME, 'armadio', 'cucina', 'servizio'];
+const PLAYER = { action: 'wardrobe', value: 'player' };
 const TITLE_IS_BEHIND = ['trattoria', ...BEFORE_GAME];
 
 /** The screen of each `state.view`. A place without one shows an empty place. */
@@ -49,7 +50,7 @@ const sharedActions = {
 
 /** What the screens remember while the page is open; never saved. */
 export const createUi = () => ({
-  landscape: false, message: '', speaker: '', panel: null, orderId: null, shop: 'ali', itemId: null, albumTab: null, albumPage: 0, lookPart: 'skin',
+  landscape: false, short: false, message: '', speaker: '', panel: null, orderId: null, shop: 'ali', itemId: null, albumTab: null, albumPage: 0, lookPart: 'skin',
 });
 
 /** The HTML of the current screen; it changes neither the game nor the interface. */
@@ -73,6 +74,20 @@ export function perform(state, ui, env, action, value) {
 /** True right after a new screen or box, when a second quick tap must not count. */
 export const isTooSoon = (time, screenChangedAt) => time - screenChangedAt < SCREEN_CHANGE_PAUSE;
 
+const isControl = ({ action, value }) => ({ dataset }) => dataset.action === action && dataset.value === value;
+
+/**
+ * The enabled control that gets the focus when a box closes: the one that opened it, else the big button,
+ * else the first customer. The house leaves the room, so it is never chosen.
+ */
+export const controlAfterBox = (controls, opener) => {
+  const candidates = controls.filter(({ dataset }) => dataset.action !== 'home');
+  return candidates.find(isControl(opener))
+    ?? candidates.find(({ className }) => className === 'main')
+    ?? candidates.find(({ dataset }) => dataset.action === 'customer')
+    ?? candidates[0];
+};
+
 const openStorage = () => {
   try {
     return window.localStorage;
@@ -94,9 +109,9 @@ export function startGame() {
   let opener;
   state.name = character.cleanName(state.name);
 
-  const findAction = (root, { action, value }) => [...root.querySelectorAll('[data-action]:not(:disabled)')]
-    .find(({ dataset }) => dataset.action === action && dataset.value === value);
-  const draw = (pressed) => {
+  const controlsOf = (root) => [...root.querySelectorAll('[data-action]:not(:disabled)')];
+  const findAction = (root, control) => controlsOf(root).find(isControl(control));
+  const draw = (pressed, previousView) => {
     const focused = app.contains(document.activeElement) ? document.activeElement : null;
     const hadSheet = app.querySelector('.sheet') !== null;
     app.innerHTML = renderScreen(state, ui, env);
@@ -104,9 +119,9 @@ export function startGame() {
     if (sheet) app.querySelector('.frame').inert = true;
     if (sheet && !hadSheet) opener = pressed;
     const isClosing = hadSheet && !sheet;
-    const next = isClosing
-      ? findAction(app, opener) ?? app.querySelector('.main:not(:disabled)') ?? app.querySelector('[data-action]')
-      : focused && (focused.id ? document.getElementById(focused.id) : findAction(sheet ?? app, focused.dataset));
+    const isBackFromWardrobe = previousView === 'armadio' && state.view === 'trattoria';
+    const kept = focused && (focused.id ? document.getElementById(focused.id) : findAction(sheet ?? app, focused.dataset));
+    const next = isClosing ? controlAfterBox(controlsOf(app), opener) : isBackFromWardrobe ? findAction(app, PLAYER) : kept;
     if (next) {
       next.focus();
       if (next.matches('input')) next.setSelectionRange(next.value.length, next.value.length);
@@ -120,7 +135,7 @@ export function startGame() {
     perform(state, ui, env, action, value);
     if (state.view !== view || ui.panel !== panel) screenChangedAt = time;
     store.save(state);
-    draw({ action, value });
+    draw({ action, value }, view);
   };
 
   app.addEventListener('click', ({ target, timeStamp }) => {
@@ -150,8 +165,8 @@ export function startGame() {
     onBack: () => {
       if (state.view !== 'title') act('home', '', performance.now());
     },
-    onResize: (landscape) => {
-      ui.landscape = landscape;
+    onResize: (shape) => {
+      Object.assign(ui, shape);
       draw();
     },
   });

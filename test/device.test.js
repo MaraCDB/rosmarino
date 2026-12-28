@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FRAME_KEY, nextFocus, readFrame, writeFrame } from '../site/device.js';
+import { FRAME_KEY, nextFocus, readFrame, readShape, writeFrame } from '../site/device.js';
 
 const square = (x, y) => ({ x, y, width: 50, height: 50 });
 const blockedStorage = {
   getItem() { throw new Error('blocked'); },
   setItem() { throw new Error('blocked'); },
 };
+
+test('the shape tells wide from tall and short from high', () => {
+  assert.deepEqual(readShape(812, 375), { landscape: true, short: true });
+  assert.deepEqual(readShape(375, 640), { landscape: false, short: true });
+  assert.deepEqual(readShape(375, 641), { landscape: false, short: false });
+});
 
 test('right moves to the nearest object on the right', () => {
   const targets = [square(100, 100), square(300, 100), square(200, 100), square(0, 100), square(170, 300)];

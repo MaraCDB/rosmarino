@@ -120,18 +120,20 @@ export const diningRoom = ({ landscape = false, seats, playerLook, stains = 0 })
   const walls = { wall: '#ffdf9f', panel: '#8ed3c7', tiles: ['#fff1d8', '#f4b083'] };
   const reginaSpot = landscape ? [441, 216, 0.8] : [246, 222, 0.84];
   const playerSpot = landscape ? [532, 220, 0.84] : [326, 240, 0.8];
+  const reginaHit = landscape ? [401, 150, 87, 124] : [191, 156, 91, 113];
+  const playerHit = landscape ? [489, 158, 100, 180] : [283, 178, 91, 180];
   const spots = landscape
     ? [66, 203, 340].map((x) => ({ x, y: 222, scale: 0.78, side: 'above' }))
-    : [{ x: 74, y: 292, scale: 0.92, side: 'right' }, { x: 312, y: 432, scale: 0.92, side: 'left' }, { x: 78, y: 510, scale: 0.92, side: 'right' }];
+    : [{ x: 74, y: 329, scale: 0.92, side: 'right' }, { x: 312, y: 432, scale: 0.92, side: 'left' }, { x: 78, y: 510, scale: 0.92, side: 'right' }];
   const decor = landscape
     ? garland(-96) + lamp(201, -44, '#ef4f3c') + lamp(374, -44, '#ffc629') + at(134, 24, cityWindow(0, 0, 150, 86), 0.9) + at(306, 24, cityWindow(0, 0, 150, 86), 0.9) + menuBoard(532, 90) + frame(36, 62, 52, 56, '#7d5bd0', icon('pomodori', 0, 0, 0.76)) + herbPot(-60, 262, 1.5, 'limoni')
     : garland(-10) + cityWindow(24, 112, 134, 92) + menuBoard(250, 122) + frame(318, 86, 54, 60, '#7d5bd0', icon('pomodori', 0, 0, 0.78)) + lamp(196, 44, '#ef4f3c');
   const [reginaX, reginaY, reginaScale] = reginaSpot;
   const [playerX, playerY, playerScale] = playerSpot;
   return scene(landscape, (landscape ? room({ center: 300, floor: 262, bottom: 380, ...walls }) : room({ center: 195, floor: 334, bottom: 660, ...walls })) + decor
-    + touchable({ action: 'regina', value: 'regina', label: 'Nonna Regina', hit: [reginaX - 40, reginaY - 66, landscape ? 72 : 76, 124] }, at(reginaX, reginaY, `<g class="breathe">${reginaFigure('calm')}</g>`, reginaScale))
+    + touchable({ action: 'regina', value: 'regina', label: 'Nonna Regina', hit: reginaHit }, at(reginaX, reginaY, `<g class="breathe">${reginaFigure('calm')}</g>`, reginaScale))
     + (landscape ? counter(398, 268, 230, 66) + at(488, 270, bell, 0.62) : counter(212, 270, 184, 82) + at(300, 273, bell, 0.62))
-    + touchable({ action: 'wardrobe', value: 'player', label: 'Il tuo personaggio: apri il guardaroba', hit: [playerX - 43, playerY - 62, 86, 180] }, flat(playerX, playerY + 139 * playerScale, 40 * playerScale, 7, INK, 0.2) + at(playerX, playerY, playerFigure(playerLook, { stains }), playerScale))
+    + touchable({ action: 'wardrobe', value: 'player', label: 'Il tuo personaggio: apri il guardaroba', hit: playerHit }, flat(playerX, playerY + 139 * playerScale, 40 * playerScale, 7, INK, 0.2) + at(playerX, playerY, playerFigure(playerLook, { stains }), playerScale))
     + seats.map((order, index) => seat(order, spots[index])).join(''));
 };
 

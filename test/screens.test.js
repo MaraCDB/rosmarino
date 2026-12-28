@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RECIPES } from '../site/data.js';
 import { frame, panel } from '../site/frame.js';
-import { createUi, isTooSoon, perform, renderScreen } from '../site/game.js';
+import { controlAfterBox, createUi, isTooSoon, perform, renderScreen } from '../site/game.js';
 import { START } from '../site/rules.js';
 import { createState } from '../site/save.js';
 
@@ -206,6 +206,43 @@ test('a new customer waits for the bill to be closed', () => {
   perform(state, ui, env, 'closeBill', '');
   assert.deepEqual([state.view, state.bill, ui.panel, state.orders.length > 0, state.coins], ['trattoria', null, null, true, coins]);
   assert.match(ui.message, /^Il Signor Ugo saluta/);
+});
+
+test('closing a bill that is not there changes nothing', () => {
+  const state = diningWith([orderOf({ spaghetti: 1 })]);
+  const before = structuredClone(state);
+  perform(state, createUi(), env, 'closeBill', '');
+  assert.deepEqual(state, before);
+});
+
+test('each Cucina button of a ticket names its dish', () => {
+  const html = show(diningWith([orderOf({ spaghetti: 2, bruschetta: 1 })]), { panel: 'order', orderId: 1 });
+  assert.match(html, /data-value="1:spaghetti" aria-label="Cucina: Spaghetti al pomodoro"/);
+  assert.match(html, /data-value="1:bruschetta" aria-label="Cucina: Bruschetta"/);
+});
+
+const controlsIn = (html) => [...html.matchAll(/<(?:button class="([^"]+)"|g role="button")[^>]*data-action="(\w+)" data-value="([^"]*)"([^>]*)>/g)]
+  .filter(([, , , , rest]) => !rest.includes(' disabled'))
+  .map(([, className, action, value]) => ({ className, dataset: { action, value } }));
+
+test('focus after a box goes to the opener, the big button or a customer, never to the house', () => {
+  const orders = [orderOf({ spaghetti: 1 }, { id: 7 })];
+  const focusIn = (state, action, value) => controlAfterBox(controlsIn(show(state)), { action, value }).dataset;
+  const missing = diningWith(orders);
+  assert.equal(controlsIn(show(missing))[0].dataset.action, 'home');
+  assert.deepEqual(focusIn(missing, 'regina', 'regina'), { action: 'regina', value: 'regina' });
+  assert.deepEqual(focusIn(missing, 'customer', '1'), { action: 'customer', value: '7' });
+  assert.deepEqual(focusIn(missing, 'home', ''), { action: 'customer', value: '7' });
+  assert.deepEqual(focusIn(diningWith(orders, stockFor('spaghetti')), 'home', ''), { action: 'cook', value: '7:spaghetti' });
+});
+
+test('a short portrait screen gets the wide room, with the same controls', () => {
+  const state = diningWith([orderOf({ spaghetti: 1 })]);
+  const short = show(state, { short: true });
+  assert.match(short, /class="frame portrait"/);
+  assert.match(short, /data-shape="landscape"/);
+  assert.match(show(state), /data-shape="portrait"/);
+  assert.deepEqual(controlsIn(short), controlsIn(show(state)));
 });
 
 test('one order leaves two empty tables', () => {

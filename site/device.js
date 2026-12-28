@@ -4,6 +4,7 @@ const PHONE_QUERY = '(min-width: 560px) and (min-height: 560px) and (hover: hove
 const CONSOLE_QUERY = '(min-width: 1120px) and (min-height: 560px) and (hover: hover) and (pointer: fine)';
 const EMBEDDED = /^#(console|incorporato)$/;
 const SHEET_SCROLL = 90;
+const SHORT_HEIGHT = 640;
 const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const NEAREST_STEP = 6;
 const SIDE_WEIGHT = 2.2;
@@ -25,6 +26,9 @@ export function writeFrame(storage, frame) {
     return;
   }
 }
+
+/** The shape of #app: `landscape` when wider than tall, `short` when the upright dining room would be too small to touch. */
+export const readShape = (width, height) => ({ landscape: width > height, short: height <= SHORT_HEIGHT });
 
 const centerOf = ({ x, y, width, height }) => [x + width / 2, y + height / 2];
 
@@ -49,7 +53,7 @@ export function nextFocus(current, targets, key) {
 
 /**
  * Starts the frame around #app: Telefono/Console choice, cross, A and B.
- * `onResize(landscape)` runs at once and whenever #app changes between tall and wide.
+ * `onResize({ landscape, short })` runs at once and whenever one of the two changes.
  * `onBack()` runs for B when no box is open.
  */
 export function createDevice({ root, storage, onBack, onResize }) {
@@ -59,13 +63,13 @@ export function createDevice({ root, storage, onBack, onResize }) {
   const wideScreen = matchMedia(CONSOLE_QUERY);
   const embedded = EMBEDDED.test(location.hash);
   let choice = readFrame(storage);
-  let landscape;
+  let shape = {};
 
   const measure = () => {
-    const wide = app.clientWidth > app.clientHeight;
-    if (wide === landscape) return;
-    landscape = wide;
-    onResize(landscape);
+    const current = readShape(app.clientWidth, app.clientHeight);
+    if (current.landscape === shape.landscape && current.short === shape.short) return;
+    shape = current;
+    onResize(shape);
   };
   const applyFrame = () => {
     const canChoose = wideScreen.matches && !embedded;
