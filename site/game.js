@@ -147,7 +147,7 @@ export function startGame() {
 
   const controlsOf = (root) => [...root.querySelectorAll('[data-action]:not(:disabled)')];
   const findAction = (root, control) => controlsOf(root).find(isControl(control));
-  const markMoreBelow = () => app.querySelectorAll('.landscape .band .speech').forEach((element) => element.toggleAttribute('data-more', hasMoreBelow(element)));
+  const markMoreBelow = () => app.querySelectorAll('.landscape .band .speech, .sheet .body').forEach((element) => element.toggleAttribute('data-more', hasMoreBelow(element)));
   const draw = (pressed, previousView = state.view, isKey = false) => {
     const focused = app.contains(document.activeElement) ? document.activeElement : null;
     const hadSheet = app.querySelector('.sheet') !== null;

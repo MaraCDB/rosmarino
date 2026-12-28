@@ -2,13 +2,14 @@ import { nameOf } from '../art/food.js';
 import { shopPlace } from '../art/places.js';
 import { BOOKS, ITEMS, LEVELS, SHOPS, TOOLS } from '../data.js';
 import { frame } from '../frame.js';
-import { buy, isRecipeOpen, level, shopStock } from '../rules.js';
+import { buy, isMissing, isRecipeOpen, level, shopStock } from '../rules.js';
 import { suggestDish } from './words.js';
 
 const LIBRARY_LEVEL = Math.min(...Object.values(BOOKS).map((book) => book.level));
 const isBook = (id) => Object.hasOwn(BOOKS, id);
 const priceOf = (id) => (isBook(id) ? BOOKS : ITEMS)[id].price;
 const isTaken = (state, id, env) => (isBook(id) ? isRecipeOpen(state, id, env) : TOOLS.includes(id) && Boolean(state.inv[id]));
+const isInPantry = (state, id) => state.inv[id] > 0 && !isMissing(state, id);
 const isLibraryClosed = (state) => level(state) < LIBRARY_LEVEL;
 
 const welcome = (state, shop, stock) => {
@@ -36,7 +37,7 @@ export function render(state, ui, env) {
   const { itemId, shop } = ui;
   const stock = shopStock(state, shop, env);
   const taken = Boolean(itemId) && isTaken(state, itemId, env);
-  const missing = itemId && !taken ? priceOf(itemId) - state.coins : 0;
+  const missing = itemId && !taken && !isInPantry(state, itemId) ? priceOf(itemId) - state.coins : 0;
   const hint = missing > 0 ? suggestDish(state) : '';
   const card = () => {
     if (taken) return ['Preso! È già nella tua cucina.'];

@@ -109,6 +109,10 @@ const takeGardenTip = (state, recipeId, qty) => {
 
 const waitingDishes = (order) => Object.entries(order.items).filter(([recipeId]) => !order.done.includes(recipeId));
 
+/** Whether a dish still to cook, for any customer, lacks this product. */
+export const isMissing = (state, itemId) => state.orders.some((order) => waitingDishes(order)
+  .some(([recipeId, qty]) => missingFor(state, recipeId, qty).some(({ id }) => id === itemId)));
+
 /** Whether the pantry is enough for all the dishes an order still waits for, cooked one after the other. */
 export function canFinishOrder(state, order) {
   const pantry = { inv: { ...state.inv }, crop: { ...state.crop } };

@@ -54,7 +54,7 @@ ${missing.length ? `<p>Ti manca:</p><div class="needs">${missing.map((entry) => 
 
 const ticket = (state, order, hint) => panel({
   title: CUSTOMERS[order.c].name,
-  body: dishesOf(state, order).map((dish) => ticketDish(state, order, dish)).join('') + (hint && `<div class="guest">${regina()}<p><b>Nonna Regina</b>${hint}</p></div>`),
+  body: (hint && `<div class="guest hint">${regina()}<p>${hint}</p></div>`) + dishesOf(state, order).map((dish) => ticketDish(state, order, dish)).join(''),
   actions: state.done ? [{ action: 'skip', value: order.id, label: 'Passo' }] : [],
 });
 

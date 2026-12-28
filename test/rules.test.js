@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLANTS, RECIPES, TROPHIES } from '../site/data.js';
 import {
-  START, awardTrophies, buy, canFinishOrder, canPayOrder, fillOrders, findDishInReach, isPlantOpen, isRecipeOpen, leaveKitchen, lendCoins, level,
+  START, awardTrophies, buy, canFinishOrder, canPayOrder, fillOrders, findDishInReach, isMissing, isPlantOpen, isRecipeOpen, leaveKitchen, lendCoins, level,
   missingFor, nextStep, priceOf, shopStock, skipOrder, startCooking, starsFor, tapStep, tendPlant,
 } from '../site/rules.js';
 import { loadOldGame } from './old-game.js';
@@ -520,6 +520,15 @@ test('an order can be finished only when the pantry is enough for all its dishes
   assert.equal(canFinishOrder(state, order(both)), false);
   assert.equal(canFinishOrder(state, order(both, { done: ['bruschetta'] })), true);
   assert.deepEqual(plain({ inv: state.inv, crop: state.crop }), pantry);
+});
+
+test('a product is missing while a dish still to cook lacks it', () => {
+  const waiting = order({ bruschetta: 2 });
+  const withOil = (olio, orders) => isMissing(freshState({ inv: { olio }, orders }), 'olio');
+  assert.equal(withOil(1, [waiting]), true);
+  assert.equal(withOil(2, [waiting]), false);
+  assert.equal(withOil(0, [order({ bruschetta: 2 }, { done: ['bruschetta'] })]), false);
+  assert.equal(withOil(0, []), false);
 });
 
 test('the coins pay an order when they cover all its dishes, tools counted once', () => {

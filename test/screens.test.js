@@ -59,6 +59,20 @@ test('a restart leaves nothing of the old game and is saved at once', () => {
   assert.doesNotMatch(show(state, ui), /Ricomincia|role="dialog"/);
 });
 
+test('a restart works with a blocked storage too', () => {
+  const refuse = () => { throw new Error('blocked'); };
+  for (const storage of [null, { getItem: refuse, setItem: refuse }]) {
+    const store = createStore(storage);
+    const state = stateWith({ name: 'Mara', coins: 90, done: 12 });
+    const ui = { ...createUi(), panel: 'restart' };
+    let drawings = 0;
+    const act = createAct({ state, ui, env, save: () => store.save(state), draw: () => { drawings += 1; }, showTurns() {} });
+    act('restart', '', 1000);
+    assert.deepEqual([state, ui, drawings], [createState(), createUi(), 1]);
+    assert.match(show(state, ui), />Gioca</);
+  }
+});
+
 test('name is escaped', () => {
   for (const view of ['crea', 'armadio']) {
     const html = show(stateWith({ view, name: '<b>x</b>' }));
@@ -825,12 +839,26 @@ test('a product too dear brings the hint for a dish in reach', () => {
   assert.doesNotMatch(speechOf(show(state, { itemId: 'aglio' })), /Intanto/);
 });
 
+test('a product already in the pantry does not talk about coins, unless a customer lacks it', () => {
+  const orders = [spaghettiForMarina, orderOf({ bruschetta: 1 }, { id: 2, seat: 1 })];
+  const cardOf = (inv, waiting = orders) => {
+    const html = show({ ...shortOfCoins('spesa', waiting), coins: 0, inv }, { itemId: 'olio' });
+    assert.match(mainOf(html), / disabled>Compra/);
+    return speechOf(html);
+  };
+  assert.doesNotMatch(cardOf({ olio: 1 }), /manca|Intanto/i);
+  assert.match(cardOf({ olio: 1 }), /Ne hai 1\.$/);
+  assert.match(cardOf({}), /mancano/i);
+  assert.match(cardOf({ olio: 1 }, [orderOf({ bruschetta: 2 })]), /mancano/i);
+});
+
 test('an order too dear brings the hint for another customer, in the speech and in the box', () => {
   const state = shortOfCoins('trattoria', [spaghettiForMarina, orderOf({ insalata: 1 }, { id: 2, c: 'bruna', seat: 1 })]);
   const hint = 'Intanto fai l’insalata di pomodori per Bruna la fornaia.';
   const html = show(state, { orderId: 1, panel: 'order' });
   assert.equal(speechOf(html), `<b>Nonna Regina</b> Per Marina ti mancano 6 cose. ${hint}`);
-  assert.ok(html.slice(html.indexOf('role="dialog"')).includes(hint));
+  const box = html.slice(html.indexOf('role="dialog"'));
+  assert.ok(box.includes(hint) && box.indexOf(hint) < box.indexOf('class="order"'));
   assert.doesNotMatch(show(state, { orderId: 2, panel: 'order' }), /Intanto/);
 });
 
