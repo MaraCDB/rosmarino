@@ -42,6 +42,7 @@ button:disabled { cursor: default; }
 .portrait[data-bubble="above"] .speech { position: relative; top: 0; left: 0; margin: 66px 12px 0; justify-self: center; }
 .portrait:is([data-place="trattoria"], [data-place="servizio"]) .scene { position: relative; margin-top: calc(78px - 26cqh); }
 .portrait:is([data-place="orto"], [data-place="spesa"], [data-place="dispensa"]) .scene { position: relative; margin-top: calc(62px - 20cqh); }
+.portrait[data-place="spesa"] .scene { margin-top: calc(74px - 20cqh); }
 
 .band { display: grid; gap: 12px; padding: 12px; min-height: 0; }
 .portrait .band { width: 100%; max-width: 464px; margin: 0 auto; padding-bottom: 18px; }
@@ -82,15 +83,17 @@ button:disabled { cursor: default; }
 }
 @container (max-width: 350px) {
   [data-expandable] .portrait .tags { gap: 4px; }
-  [data-expandable] .portrait .tag:not(.home, .expand) { padding: 0 7px; font-size: 15px; }
+  [data-expandable] .portrait .tag:not(.home, .expand) { padding-inline: 7px; font-size: 15px; }
   [data-expandable] .portrait .coins { gap: 3px; }
   [data-expandable] .portrait .coins svg { width: 22px; height: 22px; }
   .portrait .places { gap: 3px; }
   .portrait .place { min-width: 44px; border-width: 2px; font-size: 11.5px; }
 }
 
-.tag:has(small) { flex-direction: column; gap: 2px; padding: 0 10px; font-size: 16px; font-weight: 700; }
+.tag:has(small) { height: auto; min-height: 46px; flex-direction: column; gap: 2px; padding: 6px 10px; font-size: 16px; font-weight: 700; }
 .tag small { font: 600 12px/1.1 Lexend, system-ui, sans-serif; white-space: normal; text-align: center; }
+.portrait .tags:has(small) { align-items: flex-start; }
+.portrait[data-place="cucina"] .speech { margin-top: 74px; }
 .landscape .band .tag:has(small) { gap: 6px; padding: 0; }
 .landscape .band .tag small { font-size: 14px; }
 .portrait:is([data-place="cucina"], [data-place="collezione"]) .scene { position: relative; }

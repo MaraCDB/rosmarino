@@ -15,7 +15,7 @@ const isLibraryClosed = (state) => level(state) < LIBRARY_LEVEL;
 
 const announceBooks = (state) => {
   const higherLevels = BOOK_LEVELS.filter((bookLevel) => bookLevel > level(state));
-  return higherLevels.length ? ` Altri libri arrivano quando diventi ${LEVELS[Math.min(...higherLevels) - 1].name}.` : '';
+  return higherLevels.length ? ` Altri libri quando diventi ${LEVELS[Math.min(...higherLevels) - 1].name}.` : '';
 };
 
 const welcome = (state, shop, stock) => {

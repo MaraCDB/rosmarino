@@ -57,11 +57,23 @@ test('a game saved by the old version opens equal', () => {
 
 test('a game saved by the published version keeps every value and owns only the pizza', () => {
   const published = {
-    ...plain(createState()), name: 'Mara', coins: 130, done: 9, served: 9, seq: 9, got: { pizza: 1 }, stars: { pizza: 3, insalata: 2 },
-    made: { pizza: 2, insalata: 7 }, inv: { padella: 1, mozzarella: 1, lievito: 2 }, crop: { pomodori: 4 }, orders: [order({ items: { pizza: 1 }, seat: 0 })],
+    view: 'trattoria', name: 'Mara', look: { skin: 1, style: 2, hair: 1, top: 0, tc: 1, bot: 0, bc: 4, hat: 1, hc: 8, ap: 0 }, coins: 73,
+    inv: {
+      pentola: 1, padella: 1, scolapasta: 1, spaghetti: 0, olio: 5, sale: 2, aglio: 0, farina: 0, lievito: 0, mozzarella: 0,
+      teglia: 1, mattarello: 1, burro: 0, zucchero: 0, uova: 0,
+    },
+    pots: [{ s: 0 }, { s: 1 }, { s: 0 }, { s: 1 }, { s: 0 }], crop: { pomodori: 0, basilico: 1 }, rec: 'biscotti', won: 0, v2: 1,
+    orders: [
+      { id: 10, t: 4, c: 'kiwi', items: { bruschetta: 2, tagliatelle: 2 }, done: [], tip: 0, seat: 1 },
+      { id: 11, t: 5, c: 'ugo', items: { pizza: 2 }, done: [], tip: 0, seat: 2 },
+      { id: 12, t: 6, c: 'polpetta', items: { tagliatelle: 2 }, done: [], tip: 0, seat: 0 },
+    ],
+    seq: 12, served: 7, made: { spaghetti: 1, insalata: 5, pizza: 2, biscotti: 1 }, got: { stagione: 1, pizza: 1, limone: 1, insalata5: 'polpetta' },
+    visits: { ugo: 1, bruna: 2, marina: 2, kiwi: 1, polpetta: 1 }, qty: 1, oid: 8, bill: null, tro: { c1: 1, p1: 1, fast: 1 },
+    t0: 1798000013000, flash: 1, snail: 0, done: 9, stains: 3, step: 0, n: 0,
   };
   const state = read(published);
-  assert.deepEqual(plain(state), published);
+  assert.deepEqual(plain(state), { ...published, view: 'title' });
   const env = { random: () => 0.4, month: () => 5, now: () => 0, start: START };
   assert.deepEqual(['pizza', 'polpette', 'gelato', 'lasagne'].map((id) => isRecipeOpen(state, id, env)), [true, false, false, false]);
   assert.deepEqual(['carne', 'latte'].filter((id) => shopStock(state, 'ali', env).includes(id)), []);

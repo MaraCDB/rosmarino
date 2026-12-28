@@ -222,7 +222,7 @@ const drainScene = ({ recipe, taps, total }) => {
 const plateMeatballsScene = ({ taps }) => {
   const small = at(-84, -92, shadow(0, 92, 110) + pan(taps ? '' : ingredient('sauce', flat(0, 16, 116, 42, '#d6301f')) + meatballs(PAN_PLACES, 2)), 0.56);
   const served = ingredient('sauce', path('M-112 62Q-116 34-72 30Q0 10 72 30Q116 34 112 62Q84 88 0 88T-112 62Z', '#e5402c') + stroke('M-86 50Q-74 38-56 36', 6, '#ff9a86'))
-    + meatballs([[-34, 18], [36, 18], [-68, 46], [68, 46], [0, 50], [0, -10]], 3)
+    + meatballs([[-40, -4], [40, -4], [-66, 22], [0, 24], [66, 22], [-34, 52], [34, 52]], 2.8)
     + ingredient('sauce', path('M-28-12Q-28-40 0-40T28-12Q22 4 12-10Q2 10-10-8Q-22 6-28-12Z', '#e5402c', line(4)) + flat(-9, -28, 8, 3.5, '#ff9a86'));
   return small + (taps < 2 ? prop('basilico', 112, -84, 2.2) : '') + plate(taps ? served + (taps === 2 ? leaves([[0, -30, -56], [0, -30, 56], [0, -30, 0]], 2.4) : '') : '') + (taps === 1 ? steam(26, -62, 0.7) : '');
 };
@@ -338,11 +338,11 @@ const kneadMeatScene = ({ taps, total, toolAngle }) => {
   const lumps = taps < total ? ingredient('uova', scattered(Math.ceil((total - taps) / 2), 0, 42, 66, 26, 1).map(([x, y]) => flat(x, y, 17, 9, '#ffc04a')).join('')) : '';
   return basin(ingredient('carne', path(mass, RAW_MEAT) + clipped(`<path d="${mass}"/>`, streaks) + path(mass, 'none')) + lumps) + stirTool('knead', toolAngle);
 };
-const BALL_PLACES = [[-138, -6], [-84, -14], [-28, -18], [28, -18], [84, -14], [138, -6], [-142, 48], [142, 48], [-88, 50], [88, 50]];
+const BALL_PLACES = [[-104, -10], [-40, -18], [24, -18], [88, -10], [-124, 46], [124, 46], [0, 50]];
 const ballsScene = ({ taps, total }) => {
   const left = 1 - taps / total;
   const sway = taps % 2 ? 9 : -9;
-  return at(100, -88, bowl('') + (left ? minceHeap(0, -14, 60 + left * 52, 22 + left * 36) : ''), 0.5) + board(meatballs(BALL_PLACES.slice(0, taps * 2), 2.3, RAW_MEAT))
+  return at(100, -88, bowl('') + (left ? minceHeap(0, -14, 60 + left * 52, 22 + left * 36) : ''), 0.5) + board(meatballs(BALL_PLACES.slice(0, Math.round((taps / total) * BALL_PLACES.length)), 2.3, RAW_MEAT))
     + (left ? hand(-36, 76 + sway, -1) + meatballs([[0, 66]], 2.3, RAW_MEAT) + hand(36, 76 - sway, 1) : '');
 };
 const kneadScene = ({ recipe, taps, total, toolAngle }) => {
@@ -419,17 +419,16 @@ const pastaLayer = ingredient('farina', box(-180, -10, 360, 100, 0, SHEETS.color
 const ragoutLayer = ingredient('sauce', box(-180, -10, 360, 100, 0, '#e5402c', '') + stroke('M-120 60Q-90 46-60 58M40 20Q70 10 100 20', 6, '#ff8a75')) + mincedBits(22, 0, 40, 138, 34);
 const creamPools = (golden) => ingredient('latte', [[-96, 24, 38, 14], [-14, 18, 40, 12], [80, 24, 42, 14], [-62, 54, 44, 13], [34, 54, 46, 13], [122, 56, 26, 12]].map(([x, y, rx, ry]) => oval(x, y, rx, ry, golden ? '#f6cf85' : '#fffaf0', line(3, golden ? '#c9793f' : '#d8c7a6'))).join(''));
 const lasagneTop = (done) => ragoutLayer + creamPools(done) + (done ? ingredient('latte', [[-100, 22], [-6, 16], [84, 22], [-54, 54], [40, 56]].map(([x, y]) => flat(x, y, 14, 5, '#c9793f', 0.75)).join('')) : '');
-const lasagneLeaves = leaves([[-22, 44, -60], [28, 40, 56], [2, 34, -6]], 2.1);
 const layersScene = ({ taps, total }) => {
   const layer = taps ? [pastaLayer, ragoutLayer, lasagneTop(false)][(taps - 1) % 3] : '';
   const sheetPile = (count) => ingredient('farina', range(count).map((index) => path(`M-46 ${-index * 11}L-32 ${-24 - index * 11}H46L32 ${-index * 11}Z`, SHEETS.color, line(4))).join(''));
   const bowlOf = (id, color, shine) => bowl(ingredient(id, flat(0, -12, 130, 41, color) + stroke('M-80-14Q-40-34 10-30', 9, shine)));
   return shadow(-122, -56, 52, 7) + oval(-122, -62, 60, 17, '#fff', line(4)) + at(-122, -52, sheetPile([2, 1, 1, 1, 0, 0, 0][taps]))
     + (taps < 5 ? at(16, -98, bowlOf('sauce', '#d6301f', '#ff9a86'), 0.36) : '') + (taps < total ? at(122, -98, bowlOf('latte', '#fffaf0', '#fff'), 0.36) : '')
-    + lasagneDish(taps ? 34 - taps * 5 : 40, layer + (taps === total ? lasagneLeaves : ''));
+    + lasagneDish(taps ? 34 - taps * 5 : 40, layer);
 };
 const BAKED = {
-  lasagne: (done) => at(0, -46, lasagneDish(4, lasagneTop(done) + (done ? '' : lasagneLeaves)), 0.8),
+  lasagne: (done) => at(0, -46, lasagneDish(4, lasagneTop(done)), 0.8),
   pizza: (done) => at(0, -48, pizzaBase(done ? '#e9a55d' : '#fff0d2', done ? '#b8702f' : '#e3c696') + pizzaSauce + pizzaCheese(done) + pizzaLeaves, 0.86),
   crostata: (done) => at(0, -36, tin(crust(done ? '#dd944a' : '#f8d28c', done ? '#f0b565' : '#fbe0a6')), 0.8),
   biscotti: (done) => path('M-140-34H140L162 34H-162Z', '#8d93a8') + stroke('M-124-24H124', 5, '#c9cfde') + ingredient('farina', [['star', -84, -14], ['heart', -28, -14], ['round', 28, -14], ['star', 84, -14], ['round', -98, 16], ['heart', -34, 18], ['star', 32, 18], ['heart', 98, 16]].map(([shape, x, y]) => at(x, y, done ? COOKIES[shape] : COOKIES[shape].replaceAll('#eab25f', '#fbe0a6'), 1.7)).join('')),

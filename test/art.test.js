@@ -249,9 +249,24 @@ test('every stirring step shows a tool to move', () => {
   stirring.forEach(({ drawings }) => drawings.forEach((drawing) => assert.equal(drawing.match(/data-spoon/g)?.length, 1)));
 });
 
-test('the full grocery and the full pantry are among the places checked for size and overlap', () => {
+test('the grocery sells eleven products and the pantry holds thirteen goods', () => {
   assert.equal(stockOf('ali').length, 11);
   assert.equal(IDS.filter((id) => ITEMS[id] && ITEMS[id].shop !== 'cas').length, 13);
+});
+
+test('five taps make seven meatballs, and all seven reach the pan, the plate and the dish', () => {
+  const count = (drawing) => drawing.match(/rx="10" ry="9"/g)?.length ?? 0;
+  const stepsOf = (scene) => kitchenSteps.filter(({ recipe, step }) => recipe === 'polpette' && step.scene === scene);
+  assert.deepEqual(stepsOf('balls').map(({ step, drawings }) => [step.count, count(drawings.at(-1))]), [[5, 7], [5, 7]]);
+  ['sauce', 'plate'].flatMap(stepsOf).forEach(({ drawings }) => drawings.forEach((drawing) => assert.equal(count(drawing), 7)));
+  assert.equal(count(dishIcon('polpette')), 7);
+});
+
+test('the lasagne get their basil only on the served dish', () => {
+  const tray = kitchenSteps.filter(({ recipe, step }) => recipe === 'lasagne' && ['layers', 'oven'].includes(step.scene));
+  assert.equal(tray.length, 4);
+  tray.forEach(({ drawings }) => drawings.forEach((drawing) => assert.doesNotMatch(drawing, /data-food="basilico"/)));
+  assert.match(dishIcon('lasagne'), /data-food="basilico"/);
 });
 
 test('fifteen different dishes', () => {

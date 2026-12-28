@@ -927,7 +927,7 @@ test('the book shows Preso after buying', () => {
 
 test('the bookshop says that more books come with Chef, until Chef', () => {
   const words = (done, itemId = null) => speechOf(show(placeWith('spesa', { done }), { shop: 'lib', itemId }));
-  const chefSentence = / Altri libri arrivano quando diventi Chef\.$/;
+  const chefSentence = / Altri libri quando diventi Chef\.$/;
   assert.match(words(3), chefSentence);
   assert.match(words(6), chefSentence);
   assert.doesNotMatch(words(7), /Altri libri/);
@@ -941,7 +941,7 @@ test('in the city, where the pizza is already known, the bookshop opens and sell
   const pageAt = (done) => renderScreen(placeWith('spesa', { done, coins: 200 }), { ...createUi(), shop: 'lib' }, city);
   const booksAt = (done) => controlsIn(pageAt(done)).filter(({ dataset }) => dataset.action === 'pick').map(({ dataset }) => dataset.value);
   assert.deepEqual([3, 7].map(booksAt), [['polpette'], ['polpette', 'gelato', 'lasagne']]);
-  assert.match(speechOf(pageAt(3)), /Altri libri arrivano/);
+  assert.match(speechOf(pageAt(3)), /Altri libri quando diventi/);
 });
 
 test('a bought tool shows Preso', () => {

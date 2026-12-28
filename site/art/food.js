@@ -109,7 +109,7 @@ const DISHES = {
   insalata: () => ingredient('pomodori', tomatoCube(-18, -14, -12, 1.15) + tomatoCube(17, -14, 14, 1.15) + tomatoCube(0, -19, 6, 1.15)) + bowl('#ffc629', '#fff0a0')
     + ingredient('pomodori', [[-23, -7, -14], [-11, -10, 20], [2, -9, -8], [14, -10, 14], [24, -6, -16], [-15, -2, 6], [-1, 0, 30], [13, -1, -6]].map(([x, y, angle]) => tomatoCube(x, y, angle, 1.15)).join('')) + basilAt([[-6, -8, 1.05, -48], [8, -9, 1.1, 40], [1, -12, 0.95, -4, '#5ccb6c']]),
   polpette: () => plate() + ingredient('sauce', path('M-31 3Q-33-5-20-6Q0-13 20-6Q33-5 31 3Q22 11 0 11T-31 3Z', '#e5402c', line(3)))
-    + ingredient('carne', [[-10, -9], [11, -9], [-20, -1], [20, -1], [0, -1], [0, -18]].map(([x, y]) => meatball(x, y, 1.05)).join(''))
+    + ingredient('carne', [[-13, -15], [13, -15], [-21, -7], [0, -7], [21, -7], [-11, 2], [11, 2]].map(([x, y]) => meatball(x, y, 0.95)).join(''))
     + ingredient('sauce', path('M-9-19Q-9-28 0-28T9-19Q7-14 4-19Q0-13-4-18Q-7-14-9-19Z', '#e5402c', line(2.4)) + flat(-3, -24, 2.6, 1.4, '#ff9a86')) + basilAt([[0, -26, 0.9, -52], [0, -26, 0.9, 52]]),
   gelato: () => at(0, 2.4, oval(0, 18, 19, 5, '#a9cdfb', line(3.5)) + path('M-4 6H4L5 17H-5Z', '#a9cdfb', line(3.5)) + ingredient('latte', iceCream(-13, -10, 1.15) + iceCream(13, -10, 1.15) + iceCream(0, -20, 1.15))
     + path('M-32-7H32Q28 10 0 11T-32-7Z', '#cfe3fd', line(4)) + stroke('M-23-1Q-18 5-8 6', 3, '#fff') + ingredient('fragole', at(-9, -50, strawberry, 0.52, 8) + halfBerry(-21, -20, -24, 0.8) + halfBerry(22, -20, 24, 0.8)), 0.83),
