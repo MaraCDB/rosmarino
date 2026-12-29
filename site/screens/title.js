@@ -3,8 +3,8 @@ import { actionAttributes, frame, panel } from '../frame.js';
 import { createState } from '../save.js';
 
 const EMPTY_SEATS = [null, null, null];
-const LAB_LINK = '<a class="lab" href="https://lab.maramelchiori.it/">Torna al Lab</a>';
-const RESTART_BUTTON = `<button class="lab" ${actionAttributes('askRestart')}>Ricomincia da capo</button>`;
+const labLink = (isBehindBox) => `<a class="pill lab" href="https://lab.maramelchiori.it/"${isBehindBox ? ' inert' : ''}>Torna al Lab</a>`;
+const RESTART_BUTTON = `<button class="pill" ${actionAttributes('askRestart')}>Ricomincia da capo</button>`;
 
 const restartBox = () => panel({
   title: 'Vuoi davvero ricominciare?',
@@ -19,15 +19,16 @@ const restartBox = () => panel({
 export function render(state, ui) {
   const { landscape, embedded } = ui;
   const canRestart = Boolean(state.name) && !embedded;
+  const isAsking = canRestart && ui.panel === 'restart';
   const room = diningRoom({ landscape, seats: EMPTY_SEATS, playerLook: state.look, stains: state.stains });
   const screen = frame({
     place: 'title',
     landscape,
     scene: `<div class="backdrop" inert>${room}</div><h1 class="logo"><img src="logo.svg" alt="Ristorante Rosmarino" width="790" height="326"></h1>`,
-    controls: `<div class="asides">${LAB_LINK}${canRestart ? RESTART_BUTTON : ''}</div>`,
+    controls: canRestart ? RESTART_BUTTON : '',
     mainAction: state.name ? { action: 'go', value: 'trattoria', label: 'Continua' } : { action: 'go', value: 'crea', label: 'Gioca' },
   });
-  return screen + (canRestart && ui.panel === 'restart' ? restartBox() : '');
+  return (embedded ? '' : labLink(isAsking)) + screen + (isAsking ? restartBox() : '');
 }
 
 export const actions = {

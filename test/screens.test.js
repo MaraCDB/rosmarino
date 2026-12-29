@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { TAP_ANGLE, stirTool } from '../site/art/kitchen.js';
 import { BOOKS, CUSTOMERS, ITEMS, PLANTS, RECIPES } from '../site/data.js';
@@ -37,6 +38,17 @@ test('only a saved game outside other pages can restart, after a box', () => {
   assert.match(box, /class="main" data-action="close" data-value="" data-close>No, continuo</);
   assert.match(box, /class="choice" data-action="restart" data-value="">Sì, da capo</);
   assert.equal(countOf(box, /data-close/g), 1);
+});
+
+test('the way back to the Lab is a pill outside the frame, only on the title and never inside another page', () => {
+  const saved = stateWith({ name: 'Mara' });
+  const link = /^<a class="pill lab" href="https:\/\/lab\.maramelchiori\.it\/">Torna al Lab<\/a><div class="frame /;
+  assert.match(show(createState()), link);
+  assert.match(show(saved), link);
+  assert.match(show(saved), /<button class="pill" data-action="askRestart"/);
+  assert.doesNotMatch(show(saved, { embedded: true }), /Torna al Lab/);
+  assert.doesNotMatch(show(stateWith({ name: 'Mara', view: 'orto' })), /Torna al Lab/);
+  assert.match(show(saved, { panel: 'restart' }), /^<a class="pill lab" [^>]* inert>/);
 });
 
 test('a restart leaves nothing of the old game and is saved at once', () => {
@@ -153,6 +165,17 @@ test('every screen has one full-screen button, after the house and the coins', (
       assert.ok(tags.lastIndexOf('data-action="fullScreen"') > Math.max(tags.indexOf('coins'), tags.indexOf('data-action="home"')));
     }
   }
+});
+
+test('the five places have one size, and four places keep the same room for every sentence', () => {
+  const style = readFileSync(new URL('../site/style.css', import.meta.url), 'utf8');
+  const rulesOf = (selector) => [...style.matchAll(/^ *([^{}@]+) \{ ([^}]*) \}/gm)].filter(([, name]) => name === selector).map(([, , body]) => body);
+  assert.match(rulesOf('.place')[0], /flex: 1 1 0; min-width: 0;/);
+  assert.deepEqual(rulesOf('.landscape .place:first-child'), ['grid-column: 2 / span 2;']);
+  const [stageRule] = rulesOf('.portrait:is([data-place="orto"], [data-place="spesa"], [data-place="dispensa"], [data-place="trattoria"]) .stage');
+  const [speechRule] = rulesOf('.portrait:is([data-place="spesa"], [data-place="dispensa"], [data-place="trattoria"]) .speech');
+  assert.match(speechRule, /max-height: calc\(100% - 66px\); overflow-y: auto;/);
+  assert.match(stageRule, /grid-template-rows: var\(--bubble-room, calc\([^;]*var\(--lines\)[^;]*\)\) minmax\(0, 1fr\);/);
 });
 
 test('pressing the open place changes nothing, saves nothing and draws nothing', () => {

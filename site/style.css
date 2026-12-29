@@ -39,6 +39,11 @@ button:disabled { cursor: default; }
 .speech { overflow-wrap: anywhere; background: #fff; padding: 9px 16px; border-radius: 22px 22px 22px 6px; box-shadow: 0 4px 0 #23264d40; font-size: 16px; font-weight: 600; }
 .stage > .speech { position: absolute; z-index: 2; top: 66px; left: 12px; right: 12px; width: fit-content; margin: 0 auto; }
 .portrait[data-bubble="above"] .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.portrait:is([data-place="orto"], [data-place="spesa"], [data-place="dispensa"], [data-place="trattoria"]) .stage { --lines: 2; grid-template-rows: var(--bubble-room, calc(84.4px + var(--lines) * 20.8px)) minmax(0, 1fr); }
+.portrait:is([data-place="spesa"], [data-place="dispensa"]) .stage { --lines: 3; }
+.portrait[data-place="trattoria"] .stage { --lines: 4; }
+.portrait:is([data-place="orto"], [data-place="spesa"], [data-place="dispensa"], [data-place="trattoria"]) .speech { z-index: 2; align-self: start; }
+.portrait:is([data-place="spesa"], [data-place="dispensa"], [data-place="trattoria"]) .speech { --paper: #fff; --under: 9px; max-height: calc(100% - 66px); overflow-y: auto; scrollbar-width: none; }
 .portrait[data-bubble="above"] .speech { position: relative; top: 0; left: 0; margin: 66px 12px 0; justify-self: center; }
 .portrait:is([data-place="trattoria"], [data-place="servizio"]) .scene { position: relative; margin-top: calc(78px - 26cqh); }
 .portrait:is([data-place="orto"], [data-place="spesa"], [data-place="dispensa"]) .scene { position: relative; margin-top: calc(62px - 20cqh); }
@@ -55,31 +60,36 @@ button:disabled { cursor: default; }
 [data-more]::after { content: ""; position: sticky; bottom: calc(-1 * var(--under)); display: block; height: 30px; margin-top: -30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 16'%3E%3Crect width='36' height='16' rx='8' fill='%2323264d'/%3E%3Cpath d='M12 5.5l6 5 6-5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50% calc(100% - 3px) / 36px 16px no-repeat, linear-gradient(transparent, var(--paper) 55%); pointer-events: none; }
 @container (max-height: 400px) { .landscape:not([data-place="cucina"]) .band:has(.speech) .tag { display: none; } }
 .places { display: flex; gap: 4px; }
-.landscape .places { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.place { flex: 1 1 auto; min-width: 46px; height: 80px; display: grid; justify-items: center; align-content: center; gap: 4px; border: 3px solid #fff; border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--grape-dark); font-size: 13px; font-weight: 600; }
+.landscape .places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.place { flex: 1 1 0; min-width: 0; height: 80px; display: grid; justify-items: center; align-content: center; gap: 4px; border: 3px solid #fff; border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--grape-dark); font-size: 13px; font-weight: 600; }
 .place[aria-current] { transform: translateY(4px); border-color: var(--ink); background: var(--sun); box-shadow: none; cursor: default; }
-.landscape .place { height: 64px; }
-.landscape .place:first-child { grid-column: 1 / -1; height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.landscape .place { grid-column: span 2; height: 58px; gap: 2px; }
+.landscape .place:first-child { grid-column: 2 / span 2; }
 .place svg { width: 42px; height: 42px; }
-.landscape .place svg { width: 36px; height: 36px; }
+.landscape .place svg { width: 32px; height: 32px; }
 @container (max-height: 400px) {
   .landscape .band { gap: 8px; }
   .landscape .band .speech { --under: 6px; padding: 6px 10px; font-size: 13px; }
   .landscape .places { gap: 6px 8px; }
-  .landscape .place { height: 50px; gap: 1px; border-radius: 16px; font-size: 12px; line-height: 1.1; }
-  .landscape .place:first-child { height: 44px; }
-  .landscape .place svg { width: 26px; height: 26px; }
+  .landscape .place { height: 48px; gap: 1px; border-radius: 16px; font-size: 12px; line-height: 1.1; }
+  .landscape .place svg { width: 24px; height: 24px; }
 }
 .main { width: 100%; min-height: 60px; border-radius: 32px; padding: 0 12px 2px; background: #d0341f; color: #fff; box-shadow: 0 6px 0 #8f1f12; font: 400 25px/1.05 var(--display); }
 .landscape .main { min-height: 52px; font-size: 21px; }
 .main:disabled { background: #9b8bc9; color: var(--ink); box-shadow: 0 6px 0 var(--grape-dark); }
-.place:active, .choice:active, .main:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+.place:active, .choice:active, .pill:active, .main:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
 
 @container (max-height: 600px) {
+  .portrait .stage { --bubble-room: calc(79px + var(--lines) * 18.2px); }
+  .portrait:is([data-place="spesa"], [data-place="dispensa"], [data-place="trattoria"]) .speech { --under: 6px; }
   .portrait .place { height: 62px; gap: 2px; }
   .portrait .place svg { width: 32px; height: 32px; }
   .portrait .main:has(+ .places) { min-height: 48px; font-size: 22px; }
   .portrait .stage > .speech { padding: 6px 12px; font-size: 14px; }
+}
+@container (max-width: 430px) {
+  .portrait .places { margin: 0 -7px; }
+  .portrait .place { border-width: 2px; font-size: min(13px, 3.3cqw); letter-spacing: -.03em; }
 }
 @container (max-width: 350px) {
   [data-expandable] .portrait .tags { gap: 4px; }
@@ -87,7 +97,7 @@ button:disabled { cursor: default; }
   [data-expandable] .portrait .coins { gap: 3px; }
   [data-expandable] .portrait .coins svg { width: 22px; height: 22px; }
   .portrait .places { gap: 3px; }
-  .portrait .place { min-width: 44px; border-width: 2px; font-size: 11.5px; }
+  .portrait .place { border-radius: 15px; }
 }
 
 .tag:has(small) { height: auto; min-height: 46px; flex-direction: column; gap: 2px; padding: 6px 10px; font-size: 16px; font-weight: 700; }
@@ -110,8 +120,15 @@ button:disabled { cursor: default; }
 [data-expandable] .portrait .logo { top: 28px; }
 .portrait .logo img { width: min(100%, 480px, 46cqh); }
 .landscape .logo img { width: min(100%, 390px); }
-.asides { order: 2; display: flex; flex-wrap: wrap; justify-content: center; }
-.lab { display: grid; place-items: center; min-height: 44px; padding: 0 10px; background: none; color: #fff; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.pill { display: grid; place-items: center; min-height: 46px; padding: 0 16px; border-radius: 14px; background: #fff; box-shadow: 0 4px 0 #23264d40; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; touch-action: manipulation; }
+.band .pill { order: 2; justify-self: center; padding: 0 12px; box-shadow: 0 4px 0 var(--grape-dark); }
+.lab { position: absolute; z-index: 2; top: calc(22px + env(safe-area-inset-top)); left: calc(22px + env(safe-area-inset-left)); }
+.lab + .frame .logo { top: 62px; }
+@media (min-width: 760px) {
+  body:not([data-frame="none"]) .lab { position: fixed; top: 12px; left: 16px; min-height: 44px; }
+  body:not([data-frame="none"]) .lab + .frame.landscape .logo { top: 14px; }
+  body:not([data-frame="none"]) .lab + .frame.portrait .logo { top: 28px; }
+}
 
 .dressing { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 8px; padding: 62px 12px 12px; background: linear-gradient(#ffdf9f 72%, #e9a86a 72%); }
 .figure { height: 100%; min-height: 0; }
@@ -191,7 +208,7 @@ div.need { background: #eeeaf6; }
 [aria-current="true"] [data-hit] { fill: #ffc62999; stroke: var(--ink); stroke-width: 3; vector-effect: non-scaling-stroke; }
 [role="button"] { cursor: pointer; outline: none; }
 .sheet { outline: none; }
-.frame :focus-visible, .sheet :focus-visible, #versions :focus-visible, [data-choosing] #app .frame :focus, [data-choosing] #app .sheet :focus { outline: 4px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 10px var(--ink); }
+.lab:focus-visible, .frame :focus-visible, .sheet :focus-visible, #versions :focus-visible, [data-choosing] #app .lab:focus, [data-choosing] #app .frame :focus, [data-choosing] #app .sheet :focus { outline: 4px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 10px var(--ink); }
 [role="button"]:focus-visible, [data-choosing] #app [role="button"]:focus { outline: none; box-shadow: none; }
 [role="button"]:focus-visible [data-hit], [data-choosing] [role="button"]:focus [data-hit] { fill: #ffffff59; stroke: var(--ink); stroke-width: 6; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); }
 

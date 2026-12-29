@@ -1,4 +1,4 @@
-const CACHE = 'rosmarino-2';
+const CACHE = 'rosmarino-3';
 const FILES = [
   './', 'data.js', 'device.js', 'frame.js', 'game.js', 'index.html', 'logo.svg', 'manifest.webmanifest', 'rules.js', 'save.js', 'style.css',
   'art/album.js', 'art/draw.js', 'art/food.js', 'art/kitchen.js', 'art/people.js', 'art/places.js',
