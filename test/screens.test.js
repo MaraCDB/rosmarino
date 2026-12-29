@@ -167,9 +167,19 @@ test('every screen has one full-screen button, after the house and the coins', (
   }
 });
 
+const style = readFileSync(new URL('../site/style.css', import.meta.url), 'utf8');
+const rulesOf = (selector) => [...style.matchAll(/^ *([^{}@]+) \{ ([^}]*) \}/gm)].filter(([, name]) => name === selector).map(([, , body]) => body);
+
+test('the title drawing leaves room for the logo under the Lab pill, except in the computer frames', () => {
+  const [logoTop] = rulesOf('.lab + .frame .logo')[0].match(/\d+px/);
+  const [, logoWidth, logoHeight] = show(createState()).match(/src="logo\.svg"[^>]* width="(\d+)" height="(\d+)"/);
+  const [backdropRule] = rulesOf('.lab + .frame.portrait .backdrop');
+  assert.ok(backdropRule.includes(`46cqh) * ${logoHeight} / ${logoWidth};`));
+  assert.ok(backdropRule.includes(`height: min(100%, (100% - ${logoTop} - var(--logo-height)) * 640 / 474);`));
+  assert.deepEqual(rulesOf('body:not([data-frame="none"]) .lab + .frame.portrait .backdrop'), ['height: 100%;']);
+});
+
 test('the five places have one size, and four places keep the same room for every sentence', () => {
-  const style = readFileSync(new URL('../site/style.css', import.meta.url), 'utf8');
-  const rulesOf = (selector) => [...style.matchAll(/^ *([^{}@]+) \{ ([^}]*) \}/gm)].filter(([, name]) => name === selector).map(([, , body]) => body);
   assert.match(rulesOf('.place')[0], /flex: 1 1 0; min-width: 0;/);
   assert.deepEqual(rulesOf('.landscape .place:first-child'), ['grid-column: 2 / span 2;']);
   const [stageRule] = rulesOf('.portrait:is([data-place="orto"], [data-place="spesa"], [data-place="dispensa"], [data-place="trattoria"]) .stage');
